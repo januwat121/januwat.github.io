@@ -134,7 +134,7 @@ label{font-size:13px;color:#555;display:block;margin:8px 0 3px}
     <select id="areaFilter" style="flex:1;min-width:150px" onchange="renderDefects()"></select>
     <button class="btn" onclick="openDefect()">+ เพิ่มรายการ</button>
     <button class="btn sec" onclick="bulkFromDrive()">🖼️ หลายรูปจาก Drive</button>
-    <label class="btn sec" style="margin:0;font-size:15px;color:#222">📷 หลายรูปจากเครื่อง<input type="file" accept="image/*" multiple hidden onchange="bulkFromLocal(this)"></label>
+    <label class="btn sec" style="margin:0;font-size:15px;color:#222">📷 หลายรูปจากเครื่อง<input type="file" accept="image/*,.heic,.heif" multiple hidden onchange="bulkFromLocal(this)"></label>
    </div>
    <div id="defectList"></div>
   </div>
@@ -163,11 +163,11 @@ label{font-size:13px;color:#555;display:block;margin:8px 0 3px}
    <div><label>ระดับ</label><div class="seg" id="mLevel"><button data-v="MAJOR">MAJOR</button><button data-v="MINOR">MINOR</button></div></div>
    <div><label>สถานะ</label><div class="seg" id="mStatus"><button data-v="NOT PASS">NOT PASS</button><button data-v="PASS">PASS</button></div></div>
   </div>
-  <label>รูปภาพ</label>
+  <label>รูปภาพ (รองรับ JPG, PNG, HEIC)</label>
   <div class="thumbs" id="mPhotos"></div>
   <div class="row" style="margin-top:8px">
    <button class="btn sm" onclick="addPhotosDrive()">📁 Google Drive</button>
-   <label class="btn sm sec" style="margin:0;color:#222">📷 กล้อง/เครื่อง<input type="file" accept="image/*" multiple hidden onchange="addPhotosLocal(this)"></label>
+   <label class="btn sm sec" style="margin:0;color:#222">📷 กล้อง/เครื่อง<input type="file" accept="image/*,.heic,.heif" multiple hidden onchange="addPhotosLocal(this)"></label>
    <button class="btn sm sec" onclick="addPhotoLink()">🔗 วางลิงก์รูป Drive</button>
   </div>
   <div class="row" style="margin-top:16px;justify-content:space-between">
@@ -241,7 +241,50 @@ function toast(m,ms=2500){const t=$('toast');t.textContent=m;t.classList.remove(
 function closeModal(id){$(id).classList.add('hidden')}
 function stats(j){const d=j.defects;return{total:d.length,pass:d.filter(x=>x.status==='PASS').length,notpass:d.filter(x=>x.status!=='PASS').length,major:d.filter(x=>x.level==='MAJOR').length,minor:d.filter(x=>x.level==='MINOR').length}}
 function driveId(u){if(!u)return'';const m=u.match(/\/d\/([\w-]{20,})/)||u.match(/[?&]id=([\w-]{20,})/)||u.match(/folders\/([\w-]{20,})/);return m?m[1]:''}
-function resizeBlob(blob,max=1280,q=0.75){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL('image/jpeg',q))};img.onerror=()=>rej(new Error('เปิดไฟล์รูปไม่ได้ (ไฟล์ HEIC ให้ตั้งกล้องเป็น JPG)'));img.src=URL.createObjectURL(blob)})}
+
+/* ===== รูปภาพ + รองรับ HEIC ===== */
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('โหลดตัวแปลงไม่สำเร็จ'));document.head.appendChild(s)})}
+async function isHeic(blob,name=''){
+ if(/hei[cf]/i.test(blob.type||'')||/\.(heic|heif)$/i.test(name))return true;
+ try{const b=new Uint8Array(await blob.slice(0,12).arrayBuffer());const t=String.fromCharCode(...b.slice(4,12));
+  return t.slice(0,4)==='ftyp'&&/^(heic|heix|hevc|hevx|heim|heis|mif1|msf1)$/.test(t.slice(4))}catch{return false}
+}
+function decodeImage(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob),img=new Image();
+ img.onload=()=>{URL.revokeObjectURL(u);res(img)};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('decode'))};img.src=u})}
+function drawJpeg(img,max=1280,q=0.75){const w=img.naturalWidth,h=img.naturalHeight,s=Math.min(1,max/Math.max(w,h));
+ const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+ return c.toDataURL('image/jpeg',q)}
+async function heicToJpeg(blob){
+ // วิธีที่ 1: heic2any
+ try{if(!window.heic2any)await loadScript('https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js');
+  const r=await heic2any({blob,toType:'image/jpeg',quality:0.85});return Array.isArray(r)?r[0]:r}catch(e){console.warn('heic2any',e)}
+ // วิธีที่ 2: heic-to (รองรับไฟล์จาก iPhone รุ่นใหม่)
+ try{if(!window.HeicTo)await loadScript('https://cdn.jsdelivr.net/npm/heic-to/dist/iife/heic-to.js');
+  return await HeicTo({blob,type:'image/jpeg',quality:0.85})}catch(e){console.warn('heic-to',e)}
+ throw new Error('แปลงไฟล์ HEIC ไม่สำเร็จ');
+}
+async function resizeBlob(blob,name=''){
+ try{return drawJpeg(await decodeImage(blob))}catch{}            // เปิดได้เลย (JPG/PNG หรือ HEIC บน Safari)
+ if(!(await isHeic(blob,name)))throw new Error('เปิดไฟล์รูปไม่ได้: '+(name||''));
+ const jpg=await heicToJpeg(blob);                                 // แปลง HEIC → JPG
+ return drawJpeg(await decodeImage(jpg));
+}
+async function processImages(items,getBlob){
+ const out=[];let fail=0;
+ for(let i=0;i<items.length;i++){
+  toast(`กำลังเตรียมรูป ${i+1}/${items.length}...`,0);
+  try{const {blob,name}=await getBlob(items[i]);out.push(await resizeBlob(blob,name))}catch(e){fail++;console.warn(e)}
+ }
+ toast(fail?`⚠️ เพิ่มได้ ${out.length} รูป, ไม่สำเร็จ ${fail} รูป`:`เพิ่ม ${out.length} รูปแล้ว`,fail?5000:2500);
+ return out;
+}
+const fileItem=f=>({blob:f,name:f.name});
+async function driveItem(doc){
+ const r=await fetch(`https://www.googleapis.com/drive/v3/files/${doc.id}?alt=media`,{headers:{Authorization:'Bearer '+accessToken}});
+ if(!r.ok)throw new Error('โหลดรูปไม่ได้: '+doc.name);
+ return{blob:await r.blob(),name:doc.name||''};
+}
 
 /* ===== Navigation ===== */
 function show(v){['vList','vJob','vReport'].forEach(x=>$(x).classList.toggle('hidden',x!==v));view=v;$('backBtn').classList.toggle('hidden',v==='vList');window.scrollTo(0,0)}
@@ -313,9 +356,9 @@ function saveDefect(){
  save();closeModal('mDefect');refreshJob();
 }
 function delDefect(){if(!confirm('ลบรายการนี้?'))return;curJob.defects=curJob.defects.filter(d=>d!==editing);save();closeModal('mDefect');refreshJob()}
-async function addPhotosLocal(inp){toast('กำลังย่อรูป...',0);try{for(const f of inp.files)tmpPhotos.push(await resizeBlob(f));renderTmp();toast('เพิ่มรูปแล้ว')}catch(e){toast('⚠️ '+e.message)}inp.value=''}
+async function addPhotosLocal(inp){const files=[...inp.files];inp.value='';if(!files.length)return;tmpPhotos.push(...await processImages(files,fileItem));renderTmp()}
 function addPhotoLink(){const l=prompt('วางลิงก์รูปจาก Google Drive\n(ไฟล์ต้องแชร์แบบ "ทุกคนที่มีลิงก์")');if(!l)return;const id=driveId(l);tmpPhotos.push(id?`https://lh3.googleusercontent.com/d/${id}=w1280`:l.trim());renderTmp()}
-async function addPhotosDrive(){try{const docs=await pickFromDrive();if(!docs.length)return;toast(`กำลังโหลด ${docs.length} รูป...`,0);for(const d of docs)tmpPhotos.push(await driveToDataURL(d));renderTmp();toast('เพิ่มรูปแล้ว')}catch(e){toast('⚠️ '+(e.message||e.error||e),4000)}}
+async function addPhotosDrive(){try{const docs=await pickFromDrive();if(!docs.length)return;tmpPhotos.push(...await processImages(docs,driveItem));renderTmp()}catch(e){toast('⚠️ '+(e.message||e.error||e),4000)}}
 
 /* ===== Bulk: 1 รูป = 1 รายการ ===== */
 async function bulkCreate(photos){
@@ -324,8 +367,8 @@ async function bulkCreate(photos){
  photos.forEach(p=>insertDefect({id:uid(),area,desc:'',level:'MINOR',status:'NOT PASS',photos:[p]}));
  save();refreshJob();toast(`สร้าง ${photos.length} รายการแล้ว แตะเพื่อใส่รายละเอียด`,4000);
 }
-async function bulkFromDrive(){try{const docs=await pickFromDrive();if(!docs.length)return;toast(`กำลังโหลด ${docs.length} รูป...`,0);const ps=[];for(const d of docs)ps.push(await driveToDataURL(d));toast('',1);await bulkCreate(ps)}catch(e){toast('⚠️ '+(e.message||e.error||e),4000)}}
-async function bulkFromLocal(inp){try{toast('กำลังย่อรูป...',0);const ps=[];for(const f of inp.files)ps.push(await resizeBlob(f));toast('',1);await bulkCreate(ps)}catch(e){toast('⚠️ '+e.message)}inp.value=''}
+async function bulkFromDrive(){try{const docs=await pickFromDrive();if(!docs.length)return;const ps=await processImages(docs,driveItem);if(ps.length)await bulkCreate(ps)}catch(e){toast('⚠️ '+(e.message||e.error||e),4000)}}
+async function bulkFromLocal(inp){const files=[...inp.files];inp.value='';if(!files.length)return;const ps=await processImages(files,fileItem);if(ps.length)await bulkCreate(ps)}
 
 /* ===== Google Drive Picker ===== */
 let accessToken=null,tokenExp=0;
@@ -342,18 +385,14 @@ async function pickFromDrive(){
  const token=await getToken();
  await new Promise(r=>window.google?.picker?r():gapi.load('picker',r));
  return new Promise(res=>{
-  const view=new google.picker.DocsView(google.picker.ViewId.DOCS_IMAGES).setIncludeFolders(true).setMode(google.picker.DocsViewMode.GRID);
+  const view=new google.picker.DocsView(google.picker.ViewId.DOCS_IMAGES).setIncludeFolders(true).setMode(google.picker.DocsViewMode.GRID)
+   .setMimeTypes('image/jpeg,image/jpg,image/png,image/gif,image/webp,image/bmp,image/heic,image/heif');
   const fid=driveId(curJob?.driveFolder);if(fid)view.setParent(fid);
   new google.picker.PickerBuilder().addView(view).enableFeature(google.picker.Feature.MULTISELECT_ENABLED).setMaxItems(20)
    .setOAuthToken(token).setDeveloperKey(S.settings.apiKey).setAppId(S.settings.appId).setLocale('th')
    .setCallback(d=>{if(d.action===google.picker.Action.PICKED)res(d.docs);else if(d.action===google.picker.Action.CANCEL)res([])})
    .build().setVisible(true);
  });
-}
-async function driveToDataURL(doc){
- const r=await fetch(`https://www.googleapis.com/drive/v3/files/${doc.id}?alt=media`,{headers:{Authorization:'Bearer '+accessToken}});
- if(!r.ok)throw new Error('โหลดรูปไม่ได้: '+doc.name);
- return resizeBlob(await r.blob());
 }
 
 /* ===== Calendar ===== */
