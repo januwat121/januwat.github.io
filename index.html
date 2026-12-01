@@ -40,9 +40,9 @@ label{font-size:13px;color:#555;display:block;margin:8px 0 3px}
 .seg button{flex:1;border:0;padding:10px;font-family:inherit;font-weight:600;background:#fff;cursor:pointer}
 .seg button.on[data-v="MAJOR"]{background:var(--major);color:#fff}.seg button.on[data-v="MINOR"]{background:var(--minor);color:#fff}
 .seg button.on[data-v="PASS"]{background:var(--ok);color:#fff}.seg button.on[data-v="NOT PASS"]{background:var(--np);color:#fff}
-.thumbs{display:flex;flex-wrap:wrap;gap:6px}
-.ph{position:relative}.ph img{width:100px;height:75px;object-fit:cover;border-radius:6px}
-.ph button{position:absolute;top:2px;right:2px;border:0;background:#000a;color:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px}
+.ph{position:relative}.ph img{width:140px;height:105px;object-fit:cover;border-radius:8px;border:1px solid #ddd}
+.ph button{position:absolute;top:4px;right:4px;border:0;background:#000b;color:#fff;border-radius:50%;width:24px;height:24px;cursor:pointer;font-weight:bold}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:30px;z-index:200;max-width:90%}
 /* ---------- REPORT ---------- */
 .rp{background:#fff;padding:18px;font-size:13px}
@@ -57,13 +57,14 @@ label{font-size:13px;color:#555;display:block;margin:8px 0 3px}
 .rp-sum .ok{background:#d1f0dd}.rp-sum .np{background:#e2e3e5}.rp-sum .mj{background:#f8d7da}.rp-sum .mn{background:#fff0c2}
 .rp-links{margin-bottom:10px}
 .rp-area{background:var(--pri);color:#fff;padding:5px 10px;margin:14px 0 0;font-size:15px;border-radius:6px 6px 0 0}
-.rp-tbl{width:100%;border-collapse:collapse}
+.rp-tbl{width:100%;border-collapse:collapse;table-layout:fixed}
 .rp-tbl th{background:#f1f4fa;font-size:12px}
-.rp-tbl th,.rp-tbl td{border:1px solid #ccc;padding:5px;vertical-align:top}
+.rp-tbl th,.rp-tbl td{border:1px solid #ccc;padding:6px;vertical-align:top;word-wrap:break-word}
 .rp-tbl tr{page-break-inside:avoid;break-inside:avoid}
-.rp-tbl .c-img{width:36%}.rp-tbl .c-no{width:7%;text-align:center;font-weight:700}
+.rp-tbl .c-img{width:30%}.rp-tbl .c-no{width:8%;text-align:center;font-weight:700}
+.rp-tbl .c-desc{width:38%}
 .rp-tbl .c-st,.rp-tbl .c-lv{width:12%;text-align:center}
-.rp-tbl img{width:100%;max-height:220px;object-fit:cover;border-radius:4px;margin-bottom:3px}
+.rp-tbl img{width:100%;max-height:220px;object-fit:cover;border-radius:4px;margin-bottom:3px;display:block}
 .rp-sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px;text-align:center;page-break-inside:avoid}
 .rp-sign div{border-top:1px solid #333;padding-top:6px}
 @media print{
@@ -225,7 +226,7 @@ const DEF_SETTINGS={company:'purehomecheck',inspector:'',phone:'',apiKey:'',clie
 const DB={db:null,
  open(){return new Promise((res,rej)=>{const r=indexedDB.open('defectApp',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>rej(r.error)})},
  get(k){return new Promise((res,rej)=>{const r=this.db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
- set(k,v){return new Promise((res,rej)=>{const t=this.db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+ set(k,v){return new Promise((res,rej)=>{const t=this.db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(r.error)})}
 };
 
 /* ===== Utils ===== */
@@ -256,18 +257,16 @@ function drawJpeg(img,max=1280,q=0.75){const w=img.naturalWidth,h=img.naturalHei
  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
  return c.toDataURL('image/jpeg',q)}
 async function heicToJpeg(blob){
- // วิธีที่ 1: heic2any
  try{if(!window.heic2any)await loadScript('https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js');
   const r=await heic2any({blob,toType:'image/jpeg',quality:0.85});return Array.isArray(r)?r[0]:r}catch(e){console.warn('heic2any',e)}
- // วิธีที่ 2: heic-to (รองรับไฟล์จาก iPhone รุ่นใหม่)
  try{if(!window.HeicTo)await loadScript('https://cdn.jsdelivr.net/npm/heic-to/dist/iife/heic-to.js');
   return await HeicTo({blob,type:'image/jpeg',quality:0.85})}catch(e){console.warn('heic-to',e)}
  throw new Error('แปลงไฟล์ HEIC ไม่สำเร็จ');
 }
 async function resizeBlob(blob,name=''){
- try{return drawJpeg(await decodeImage(blob))}catch{}            // เปิดได้เลย (JPG/PNG หรือ HEIC บน Safari)
+ try{return drawJpeg(await decodeImage(blob))}catch{}
  if(!(await isHeic(blob,name)))throw new Error('เปิดไฟล์รูปไม่ได้: '+(name||''));
- const jpg=await heicToJpeg(blob);                                 // แปลง HEIC → JPG
+ const jpg=await heicToJpeg(blob);
  return drawJpeg(await decodeImage(jpg));
 }
 async function processImages(items,getBlob){
@@ -427,8 +426,8 @@ function openReport(){
  let cur=null;
  j.defects.forEach((d,i)=>{
   if(d.area!==cur){if(cur!==null)h+='</tbody></table>';cur=d.area;
-   h+=`<h3 class="rp-area">${esc(cur)}</h3><table class="rp-tbl"><thead><tr><th class="c-img">รูปภาพ</th><th class="c-no">ITEM</th><th>DESCRIPTION OF DEFECT AND COMMENT</th><th class="c-st">PASS / NOT PASS</th><th class="c-lv">MAJOR / MINOR</th></tr></thead><tbody>`}
-  h+=`<tr><td class="c-img">${d.photos.map(p=>`<img src="${esc(p)}">`).join('')||'-'}</td><td class="c-no">${i+1}</td><td>${esc(d.desc)}</td>
+   h+=`<h3 class="rp-area">${esc(cur)}</h3><table class="rp-tbl"><thead><tr><th class="c-img">รูปภาพ</th><th class="c-no">ITEM</th><th class="c-desc">DESCRIPTION OF DEFECT AND COMMENT</th><th class="c-st">PASS / NOT PASS</th><th class="c-lv">MAJOR / MINOR</th></tr></thead><tbody>`}
+  h+=`<tr><td class="c-img">${d.photos.map(p=>`<img src="${esc(p)}">`).join('')||'-'}</td><td class="c-no">${i+1}</td><td class="c-desc">${esc(d.desc)}</td>
   <td class="c-st"><span class="tag ${d.status==='PASS'?'PASS':'NOTPASS'}">${d.status}</span></td><td class="c-lv"><span class="tag ${d.level}">${d.level}</span></td></tr>`;
  });
  if(cur!==null)h+='</tbody></table>';
