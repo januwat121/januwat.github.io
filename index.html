@@ -3,75 +3,119 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b5ed7">
+<meta name="theme-color" content="#0b3d91">
 <title>Home Inspection – Defect Report</title>
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
-:root{--pri:#0b5ed7;--major:#dc3545;--minor:#f59f00;--ok:#198754;--np:#6c757d;--bg:#f4f6fa}
+:root{--pri:#0b5ed7;--dark:#0b3d91;--major:#dc3545;--minor:#f59f00;--ok:#198754;--np:#6c757d;--bg:#f1f4f9;--line:#dde3ec}
 *{box-sizing:border-box}
-body{margin:0;font-family:'Sarabun',sans-serif;background:var(--bg);color:#222;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-header.top{position:sticky;top:0;z-index:20;background:var(--pri);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:8px}
+body{margin:0;font-family:'Sarabun',sans-serif;background:var(--bg);color:#1f2937;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+header.top{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--dark),var(--pri));color:#fff;padding:10px 14px;display:flex;align-items:center;gap:8px;box-shadow:0 2px 6px #0003}
 header.top h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-main{max-width:980px;margin:auto;padding:12px}
+main{max-width:1000px;margin:auto;padding:12px}
 h3{margin:0 0 8px}
-.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0002}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px #0001}
 .btn{font-family:inherit;font-size:15px;border:0;border-radius:8px;padding:9px 14px;background:var(--pri);color:#fff;cursor:pointer;display:inline-block;text-decoration:none}
 .btn.sec{background:#e9ecef;color:#222}.btn.red{background:var(--major)}.btn.green{background:var(--ok)}
 .btn.sm{padding:5px 10px;font-size:13px}
 input,select,textarea{font-family:inherit;font-size:16px;width:100%;padding:9px;border:1px solid #ccd;border-radius:8px;background:#fff}
 label{font-size:13px;color:#555;display:block;margin:8px 0 3px}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;color:#222;margin-top:12px;cursor:pointer}.chk input{width:auto;transform:scale(1.3)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 10px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .hidden{display:none!important}
 .job{display:flex;justify-content:space-between;gap:10px;cursor:pointer}
 .tag{font-size:12px;padding:2px 8px;border-radius:20px;color:#fff;font-weight:600;white-space:nowrap;display:inline-block}
 .tag.MAJOR{background:var(--major)}.tag.MINOR{background:var(--minor)}.tag.PASS{background:var(--ok)}.tag.NOTPASS{background:var(--np)}.tag.INFO{background:var(--pri)}
-.defect{display:grid;grid-template-columns:96px 1fr;gap:10px;border-top:1px solid #eee;padding:10px 0;cursor:pointer}
-.dthumb,.nophoto{width:96px;height:72px;object-fit:cover;border-radius:6px;background:#eee;display:flex;align-items:center;justify-content:center;font-size:12px;color:#888}
-.area-h{background:#eef3ff;padding:4px 10px;border-radius:6px;font-weight:600;margin-top:8px}
+.defect{display:grid;grid-template-columns:120px 1fr;gap:12px;border-top:1px solid #eee;padding:10px 0;cursor:pointer}
+.dthumb,.nophoto{width:120px;height:90px;object-fit:cover;border-radius:8px;background:#eee;display:flex;align-items:center;justify-content:center;font-size:12px;color:#888}
+.area-h{background:#eef3ff;color:var(--dark);padding:5px 10px;border-radius:6px;font-weight:700;margin-top:8px;border-left:4px solid var(--pri)}
 .link{justify-content:space-between;border-bottom:1px dashed #ddd;padding:4px 0}
 .link a{word-break:break-all}
-.modal{position:fixed;inset:0;background:#0008;z-index:100;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:#fff;width:100%;max-width:580px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
+/* ---------- MODAL ---------- */
+.modal{position:fixed;inset:0;background:#000a;z-index:100;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:580px;max-height:94vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
+.sheet.wide{max-width:1040px}
 @media(min-width:700px){.modal{align-items:center}.sheet{border-radius:16px}}
+.dm{display:grid;gap:14px}
+@media(min-width:820px){.dm{grid-template-columns:1.25fr 1fr}}
+.mainph{position:relative;background:#111;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:zoom-in}
+.mainph img{width:100%;height:min(48vh,520px);object-fit:contain;display:block}
+@media(min-width:820px){.mainph img{height:min(64vh,600px)}}
+.mainph .empty{color:#aaa;padding:60px 20px;text-align:center;cursor:default}
+.zoomhint{position:absolute;bottom:8px;right:8px;background:#000a;color:#fff;font-size:12px;padding:3px 10px;border-radius:12px}
 .seg{display:flex;border:1px solid #ccd;border-radius:8px;overflow:hidden}
 .seg button{flex:1;border:0;padding:10px;font-family:inherit;font-weight:600;background:#fff;cursor:pointer}
 .seg button.on[data-v="MAJOR"]{background:var(--major);color:#fff}.seg button.on[data-v="MINOR"]{background:var(--minor);color:#fff}
 .seg button.on[data-v="PASS"]{background:var(--ok);color:#fff}.seg button.on[data-v="NOT PASS"]{background:var(--np);color:#fff}
-.thumbs{display:flex;flex-wrap:wrap;gap:8px}
-.ph{position:relative}.ph img{width:140px;height:105px;object-fit:cover;border-radius:8px;border:1px solid #ddd}
-.ph button{position:absolute;top:4px;right:4px;border:0;background:#000b;color:#fff;border-radius:50%;width:24px;height:24px;cursor:pointer;font-weight:bold}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:30px;z-index:200;max-width:90%}
+.thumbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ph{position:relative;cursor:pointer}.ph img{width:76px;height:57px;object-fit:cover;border-radius:6px;border:3px solid transparent;display:block}
+.ph.on img{border-color:var(--pri)}
+.ph button{position:absolute;top:2px;right:2px;border:0;background:#000b;color:#fff;border-radius:50%;width:20px;height:20px;cursor:pointer;font-size:12px;line-height:20px;padding:0}
+.lb{position:fixed;inset:0;background:#000;z-index:300;display:flex;align-items:center;justify-content:center}
+.lb img{max-width:100%;max-height:100%;object-fit:contain}
+.lb .x{position:fixed;top:12px;right:12px;background:#fff3;color:#fff;border:0;border-radius:50%;width:40px;height:40px;font-size:20px;cursor:pointer}
+.logo-prev{width:110px;height:56px;border:1px dashed #ccd;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#999}
+.logo-prev img{max-width:100%;max-height:100%}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:30px;z-index:400;max-width:90%}
 /* ---------- REPORT ---------- */
-.rp{background:#fff;padding:18px;font-size:13px}
-.rp-top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid var(--pri);padding-bottom:8px;margin-bottom:10px}
-.rp-title{font-size:22px;font-weight:700;color:var(--pri)}
-.rp-co{text-align:right;font-weight:700}
-.rp-info{width:100%;border-collapse:collapse;margin-bottom:10px}
-.rp-info th,.rp-info td{border:1px solid #ccc;padding:5px 8px;text-align:left}.rp-info th{background:#f1f4fa;width:15%}
-.rp-sum{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
-.rp-sum div{border-radius:8px;padding:6px;text-align:center;background:#eef3ff}
-.rp-sum b{display:block;font-size:22px}
-.rp-sum .ok{background:#d1f0dd}.rp-sum .np{background:#e2e3e5}.rp-sum .mj{background:#f8d7da}.rp-sum .mn{background:#fff0c2}
-.rp-links{margin-bottom:10px}
-.rp-area{background:var(--pri);color:#fff;padding:5px 10px;margin:14px 0 0;font-size:15px;border-radius:6px 6px 0 0}
+.rp{background:#fff;max-width:210mm;margin:auto;padding:18px;font-size:13px;border-radius:12px;box-shadow:0 1px 4px #0001}
+.rp-head{display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(135deg,var(--dark),var(--pri));color:#fff;border-radius:12px;padding:14px 18px}
+.rp-brand{display:flex;align-items:center;gap:10px}
+.rp-logo{height:52px;max-width:120px;object-fit:contain;background:#fff;border-radius:8px;padding:4px}
+.rp-co{font-size:18px;font-weight:800}
+.rp-ct{font-size:12px;opacity:.85}
+.rp-tt{text-align:right}
+.rp-title{font-size:20px;font-weight:800;letter-spacing:.5px}
+.rp-sub{font-size:12px;opacity:.85}
+.rp-round{display:inline-block;margin-top:4px;background:#fff;color:var(--dark);font-weight:700;border-radius:20px;padding:2px 12px;font-size:12px}
+.rp-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}
+.rp-info div{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#f8fafd}
+.rp-info span{display:block;font-size:11px;color:#6b7280}
+.rp-info b{font-size:14px}
+.rp-sum{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+.rp-sum .t{border:1px solid var(--line);border-top:4px solid var(--pri);border-radius:8px;padding:6px;text-align:center}
+.rp-sum .t b{display:block;font-size:24px;line-height:1.2;color:var(--pri)}
+.rp-sum .t span{font-size:11px;color:#555;font-weight:600}
+.rp-sum .ok{border-top-color:var(--ok)}.rp-sum .ok b{color:var(--ok)}
+.rp-sum .np{border-top-color:var(--np)}.rp-sum .np b{color:var(--np)}
+.rp-sum .mj{border-top-color:var(--major)}.rp-sum .mj b{color:var(--major)}
+.rp-sum .mn{border-top-color:var(--minor)}.rp-sum .mn b{color:#c77c00}
+.rp-note{background:#f8fafd;border-left:4px solid var(--pri);border-radius:6px;padding:8px 12px;margin-bottom:12px}
+.rp-note a{color:var(--pri)}
 .rp-tbl{width:100%;border-collapse:collapse;table-layout:fixed}
-.rp-tbl th{background:#f1f4fa;font-size:12px}
-.rp-tbl th,.rp-tbl td{border:1px solid #ccc;padding:6px;vertical-align:top;word-wrap:break-word}
-.rp-tbl tr{page-break-inside:avoid;break-inside:avoid}
-.rp-tbl .c-img{width:30%}.rp-tbl .c-no{width:8%;text-align:center;font-weight:700}
-.rp-tbl .c-desc{width:38%}
-.rp-tbl .c-st,.rp-tbl .c-lv{width:12%;text-align:center}
-.rp-tbl img{width:100%;max-height:220px;object-fit:cover;border-radius:4px;margin-bottom:3px;display:block}
-.rp-sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px;text-align:center;page-break-inside:avoid}
-.rp-sign div{border-top:1px solid #333;padding-top:6px}
+.rp-tbl th{background:var(--dark);color:#fff;font-size:11.5px;padding:7px 4px;border:1px solid var(--dark);line-height:1.25}
+.rp-tbl td{border:1px solid var(--line);padding:6px;vertical-align:middle;overflow-wrap:anywhere}
+.rp-tbl tr{break-inside:avoid;page-break-inside:avoid}
+.rp-tbl tr.area td{background:#e8f0fe;color:var(--dark);font-weight:700;font-size:14px;border-left:5px solid var(--pri);padding:6px 10px}
+.rp-tbl tr.area small{font-weight:400;color:#555}
+.rp-tbl td.c-img{padding:3px}
+.pg{display:grid;gap:3px;height:60mm}
+.pg img{width:100%;height:100%;min-height:0;object-fit:cover;border-radius:4px;display:block}
+.pg.n2{grid-template-columns:1fr 1fr}
+.pg.n3,.pg.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.pg.n3 img:first-child{grid-row:span 2}
+.pg.none{display:flex;align-items:center;justify-content:center;background:#f3f4f6;color:#9ca3af;border-radius:4px}
+.c-no,.c-st,.c-lv{text-align:center}
+.no{display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--pri);color:#fff;font-weight:700;align-items:center;justify-content:center}
+.c-desc{font-size:14px;line-height:1.5}
+.pill{display:inline-block;padding:4px 8px;border-radius:20px;color:#fff;font-weight:700;font-size:11px;white-space:nowrap}
+.pill.MAJOR{background:var(--major)}.pill.MINOR{background:var(--minor)}.pill.PASS{background:var(--ok)}.pill.NOTPASS{background:var(--np)}
+.rp-tbl .sp{display:none}
+.rp-sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;padding-top:14mm;text-align:center;break-inside:avoid;page-break-inside:avoid}
+.rp-sign .ln{border-bottom:1px dotted #333;height:16mm;margin-bottom:6px}
+.rp-foot{text-align:center;color:#9ca3af;font-size:11px;margin-top:8mm}
 @media print{
- @page{size:A4;margin:10mm}
+ @page{size:A4;margin:0}
+ body{background:#fff}
  .noprint{display:none!important}
- body{background:#fff}main{padding:0;max-width:none}.rp{padding:0}
- .rp-tbl thead{display:table-header-group}
+ main{padding:0;max-width:none}
+ .rp{max-width:none;margin:0;padding:10mm 10mm 0;border-radius:0;box-shadow:none}
+ .rp-tbl thead{display:table-header-group}.rp-tbl tfoot{display:table-footer-group}
+ .rp-tbl .sp{display:table-row}
+ .rp-tbl .sp td{height:10mm;border:0!important;background:#fff!important;padding:0}
 }
 </style>
 </head>
@@ -152,31 +196,46 @@ label{font-size:13px;color:#555;display:block;margin:8px 0 3px}
 
 <!-- DEFECT MODAL -->
 <div class="modal hidden noprint" id="mDefect">
- <div class="sheet">
-  <h3 id="mTitle">รายการ Defect</h3>
-  <label>พื้นที่</label>
-  <input id="mArea" list="areaList" placeholder="เลือกหรือพิมพ์ เช่น ห้องนอน 1">
-  <datalist id="areaList"></datalist>
-  <label>รายละเอียด (DESCRIPTION OF DEFECT AND COMMENT)</label>
-  <select id="mTpl"><option value="">— เลือกข้อความสำเร็จรูป —</option></select>
-  <textarea id="mDesc" rows="3" style="margin-top:6px"></textarea>
-  <div class="grid" style="grid-template-columns:1fr 1fr">
-   <div><label>ระดับ</label><div class="seg" id="mLevel"><button data-v="MAJOR">MAJOR</button><button data-v="MINOR">MINOR</button></div></div>
-   <div><label>สถานะ</label><div class="seg" id="mStatus"><button data-v="NOT PASS">NOT PASS</button><button data-v="PASS">PASS</button></div></div>
+ <div class="sheet wide">
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+   <h3 id="mTitle" style="margin:0">รายการ Defect</h3>
+   <button class="btn sm sec" onclick="closeModal('mDefect')">✕</button>
   </div>
-  <label>รูปภาพ (รองรับ JPG, PNG, HEIC)</label>
-  <div class="thumbs" id="mPhotos"></div>
-  <div class="row" style="margin-top:8px">
-   <button class="btn sm" onclick="addPhotosDrive()">📁 Google Drive</button>
-   <label class="btn sm sec" style="margin:0;color:#222">📷 กล้อง/เครื่อง<input type="file" accept="image/*,.heic,.heif" multiple hidden onchange="addPhotosLocal(this)"></label>
-   <button class="btn sm sec" onclick="addPhotoLink()">🔗 วางลิงก์รูป Drive</button>
-  </div>
-  <div class="row" style="margin-top:16px;justify-content:space-between">
-   <button class="btn red" id="mDel" onclick="delDefect()">ลบ</button>
-   <div class="row"><button class="btn sec" onclick="closeModal('mDefect')">ยกเลิก</button><button class="btn" onclick="saveDefect()">บันทึก</button></div>
+  <div class="dm">
+   <div>
+    <div class="mainph" id="mMain" onclick="zoomMain()"></div>
+    <div class="thumbs" id="mPhotos"></div>
+    <div class="row" style="margin-top:8px">
+     <button class="btn sm" onclick="addPhotosDrive()">📁 Google Drive</button>
+     <label class="btn sm sec" style="margin:0;color:#222">📷 กล้อง/เครื่อง<input type="file" accept="image/*,.heic,.heif" multiple hidden onchange="addPhotosLocal(this)"></label>
+     <button class="btn sm sec" onclick="addPhotoLink()">🔗 วางลิงก์รูป Drive</button>
+    </div>
+   </div>
+   <div>
+    <label style="margin-top:0">พื้นที่</label>
+    <input id="mArea" list="areaList" placeholder="เลือกหรือพิมพ์ เช่น ห้องนอน 1">
+    <datalist id="areaList"></datalist>
+    <label>รายละเอียด (DESCRIPTION OF DEFECT AND COMMENT)</label>
+    <select id="mTpl"><option value="">— เลือกข้อความสำเร็จรูป —</option></select>
+    <textarea id="mDesc" rows="4" style="margin-top:6px"></textarea>
+    <label>ระดับ</label>
+    <div class="seg" id="mLevel"><button data-v="MAJOR">MAJOR</button><button data-v="MINOR">MINOR</button></div>
+    <label>สถานะ</label>
+    <div class="seg" id="mStatus"><button data-v="NOT PASS">NOT PASS</button><button data-v="PASS">PASS</button></div>
+    <div class="row" style="margin-top:18px;justify-content:space-between">
+     <button class="btn red" id="mDel" onclick="delDefect()">ลบ</button>
+     <div class="row">
+      <button class="btn" onclick="saveDefect()">บันทึก</button>
+      <button class="btn green" id="mNext" onclick="saveDefect(true)">บันทึก & ถัดไป ›</button>
+     </div>
+    </div>
+   </div>
   </div>
  </div>
 </div>
+
+<!-- LIGHTBOX -->
+<div id="lb" class="lb hidden noprint" onclick="this.classList.add('hidden')"><img id="lbImg" alt=""><button class="x">✕</button></div>
 
 <!-- SETTINGS MODAL -->
 <div class="modal hidden noprint" id="mSettings">
@@ -187,7 +246,14 @@ label{font-size:13px;color:#555;display:block;margin:8px 0 3px}
    <div><label>ชื่อผู้ตรวจ (ค่าเริ่มต้น)</label><input id="sInspector"></div>
    <div><label>เบอร์ติดต่อ</label><input id="sPhone" type="tel"></div>
   </div>
-  <h4 style="margin:14px 0 0">Google Drive API</h4>
+  <label>โลโก้บริษัท (แสดงบนหัวรายงาน)</label>
+  <div class="row">
+   <div class="logo-prev" id="sLogoPrev"></div>
+   <label class="btn sm sec" style="margin:0;color:#222">เลือกรูป<input type="file" accept="image/*" hidden onchange="pickLogo(this)"></label>
+   <button class="btn sm sec" onclick="tmpLogo='';renderLogo()">ลบโลโก้</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="sShowDate"> แสดงวันที่ตรวจในรายงาน</label>
+  <h4 style="margin:16px 0 0">Google Drive API</h4>
   <label>API Key</label><input id="sApiKey">
   <label>OAuth Client ID</label><input id="sClientId" placeholder="xxxx.apps.googleusercontent.com">
   <label>App ID (Project number)</label><input id="sAppId" placeholder="ตัวเลข 12 หลัก">
@@ -198,7 +264,7 @@ label{font-size:13px;color:#555;display:block;margin:8px 0 3px}
  </div>
 </div>
 
-<div id="toast" class="toast hidden"></div>
+<div id="toast" class="toast hidden noprint"></div>
 
 <script>
 /* ===== ข้อมูลตั้งต้น ===== */
@@ -220,13 +286,13 @@ const TEMPLATES=[
  'สุขภัณฑ์ติดตั้งไม่แน่น ซิลิโคนไม่เรียบร้อย',
  'รางน้ำ / ท่อระบายน้ำไม่เรียบร้อย'
 ];
-const DEF_SETTINGS={company:'purehomecheck',inspector:'',phone:'',apiKey:'',clientId:'',appId:''};
+const DEF_SETTINGS={company:'purehomecheck',inspector:'',phone:'',apiKey:'',clientId:'',appId:'',logo:'',showDate:false};
 
-/* ===== IndexedDB (รองรับรูปจำนวนมาก) ===== */
+/* ===== IndexedDB ===== */
 const DB={db:null,
  open(){return new Promise((res,rej)=>{const r=indexedDB.open('defectApp',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>rej(r.error)})},
  get(k){return new Promise((res,rej)=>{const r=this.db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
- set(k,v){return new Promise((res,rej)=>{const t=this.db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(r.error)})}
+ set(k,v){return new Promise((res,rej)=>{const t=this.db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 };
 
 /* ===== Utils ===== */
@@ -236,7 +302,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const todayStr=()=>new Date().toLocaleDateString('sv');
 const thDate=d=>d?new Date(d+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}):'-';
 let S={settings:{...DEF_SETTINGS},jobs:[]};
-let curJob=null,editing=null,tmpPhotos=[],view='vList',lastArea='',saveT;
+let curJob=null,editing=null,tmpPhotos=[],mainIdx=0,tmpLogo='',view='vList',lastArea='',saveT;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>DB.set('state',S).catch(e=>toast('⚠️ บันทึกไม่สำเร็จ: '+e.message)),300)}
 function toast(m,ms=2500){const t=$('toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(t._t);if(ms)t._t=setTimeout(()=>t.classList.add('hidden'),ms)}
 function closeModal(id){$(id).classList.add('hidden')}
@@ -263,11 +329,11 @@ async function heicToJpeg(blob){
   return await HeicTo({blob,type:'image/jpeg',quality:0.85})}catch(e){console.warn('heic-to',e)}
  throw new Error('แปลงไฟล์ HEIC ไม่สำเร็จ');
 }
-async function resizeBlob(blob,name=''){
- try{return drawJpeg(await decodeImage(blob))}catch{}
+async function resizeBlob(blob,name='',max=1280){
+ try{return drawJpeg(await decodeImage(blob),max)}catch{}
  if(!(await isHeic(blob,name)))throw new Error('เปิดไฟล์รูปไม่ได้: '+(name||''));
  const jpg=await heicToJpeg(blob);
- return drawJpeg(await decodeImage(jpg));
+ return drawJpeg(await decodeImage(jpg),max);
 }
 async function processImages(items,getBlob){
  const out=[];let fail=0;
@@ -337,34 +403,49 @@ function addLink(){let url=$('lnUrl').value.trim();if(!url)return;if(!/^https?:\
 /* ===== Defect modal ===== */
 function setSeg(id,v){$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
 function getSeg(id){return $(id).querySelector('.on')?.dataset.v}
-function renderTmp(){$('mPhotos').innerHTML=tmpPhotos.map((p,i)=>`<div class="ph"><img src="${esc(p)}"><button onclick="tmpPhotos.splice(${i},1);renderTmp()">×</button></div>`).join('')||'<small style="color:#888">ยังไม่มีรูป</small>'}
+function renderTmp(){
+ if(mainIdx>=tmpPhotos.length)mainIdx=Math.max(0,tmpPhotos.length-1);
+ $('mMain').innerHTML=tmpPhotos.length
+  ?`<img src="${esc(tmpPhotos[mainIdx])}" alt=""><span class="zoomhint">🔍 แตะเพื่อดูเต็มจอ</span>`
+  :'<div class="empty">ยังไม่มีรูป<br><small>เพิ่มรูปจากปุ่มด้านล่าง</small></div>';
+ $('mPhotos').innerHTML=tmpPhotos.map((p,i)=>`<div class="ph ${i===mainIdx?'on':''}" onclick="mainIdx=${i};renderTmp()"><img src="${esc(p)}" alt=""><button onclick="event.stopPropagation();rmPhoto(${i})">×</button></div>`).join('');
+}
+function rmPhoto(i){if(!confirm('ลบรูปนี้?'))return;tmpPhotos.splice(i,1);renderTmp()}
+function zoomMain(){if(!tmpPhotos[mainIdx])return;$('lbImg').src=tmpPhotos[mainIdx];$('lb').classList.remove('hidden')}
 function openDefect(id){
  editing=id?curJob.defects.find(d=>d.id===id):null;
  const d=editing||{area:$('areaFilter').value||lastArea,desc:'',level:'MINOR',status:'NOT PASS',photos:[]};
  $('mArea').value=d.area;$('mDesc').value=d.desc;setSeg('mLevel',d.level);setSeg('mStatus',d.status);
- tmpPhotos=[...d.photos];renderTmp();
+ tmpPhotos=[...d.photos];mainIdx=0;renderTmp();
+ const idx=editing?curJob.defects.indexOf(editing):-1;
  $('mDel').classList.toggle('hidden',!editing);
- $('mTitle').textContent=editing?'แก้ไขรายการ #'+(curJob.defects.indexOf(editing)+1):'เพิ่มรายการ Defect';
+ $('mNext').classList.toggle('hidden',!editing||idx>=curJob.defects.length-1);
+ $('mTitle').textContent=editing?`รายการ #${idx+1} จาก ${curJob.defects.length}`:'เพิ่มรายการ Defect';
  $('mDefect').classList.remove('hidden');
+ $('mDefect').querySelector('.sheet').scrollTop=0;
 }
-function saveDefect(){
+function saveDefect(goNext){
  const area=$('mArea').value.trim()||'ทั่วไป';lastArea=area;
  const data={area,desc:$('mDesc').value.trim(),level:getSeg('mLevel'),status:getSeg('mStatus'),photos:tmpPhotos};
- if(editing){const moved=editing.area!==area;Object.assign(editing,data);if(moved){curJob.defects.splice(curJob.defects.indexOf(editing),1);insertDefect(editing)}}
- else insertDefect({id:uid(),...data});
+ let obj=editing;
+ if(obj){const moved=obj.area!==area;Object.assign(obj,data);if(moved){curJob.defects.splice(curJob.defects.indexOf(obj),1);insertDefect(obj)}}
+ else{obj={id:uid(),...data};insertDefect(obj)}
  save();closeModal('mDefect');refreshJob();
+ if(goNext){const n=curJob.defects[curJob.defects.indexOf(obj)+1];if(n)openDefect(n.id);else toast('ครบทุกรายการแล้ว ✅')}
 }
 function delDefect(){if(!confirm('ลบรายการนี้?'))return;curJob.defects=curJob.defects.filter(d=>d!==editing);save();closeModal('mDefect');refreshJob()}
-async function addPhotosLocal(inp){const files=[...inp.files];inp.value='';if(!files.length)return;tmpPhotos.push(...await processImages(files,fileItem));renderTmp()}
-function addPhotoLink(){const l=prompt('วางลิงก์รูปจาก Google Drive\n(ไฟล์ต้องแชร์แบบ "ทุกคนที่มีลิงก์")');if(!l)return;const id=driveId(l);tmpPhotos.push(id?`https://lh3.googleusercontent.com/d/${id}=w1280`:l.trim());renderTmp()}
-async function addPhotosDrive(){try{const docs=await pickFromDrive();if(!docs.length)return;tmpPhotos.push(...await processImages(docs,driveItem));renderTmp()}catch(e){toast('⚠️ '+(e.message||e.error||e),4000)}}
+async function addPhotosLocal(inp){const files=[...inp.files];inp.value='';if(!files.length)return;const start=tmpPhotos.length;const ps=await processImages(files,fileItem);if(ps.length){tmpPhotos.push(...ps);mainIdx=start}renderTmp()}
+function addPhotoLink(){const l=prompt('วางลิงก์รูปจาก Google Drive\n(ไฟล์ต้องแชร์แบบ "ทุกคนที่มีลิงก์")');if(!l)return;const id=driveId(l);tmpPhotos.push(id?`https://lh3.googleusercontent.com/d/${id}=w1280`:l.trim());mainIdx=tmpPhotos.length-1;renderTmp()}
+async function addPhotosDrive(){try{const docs=await pickFromDrive();if(!docs.length)return;const start=tmpPhotos.length;const ps=await processImages(docs,driveItem);if(ps.length){tmpPhotos.push(...ps);mainIdx=start}renderTmp()}catch(e){toast('⚠️ '+(e.message||e.error||e),4000)}}
 
 /* ===== Bulk: 1 รูป = 1 รายการ ===== */
 async function bulkCreate(photos){
  const area=($('areaFilter').value||prompt('พื้นที่สำหรับรูปชุดนี้ (เช่น ห้องนอน 1)',lastArea)||'').trim();
  if(!area)return toast('ยกเลิก — ต้องระบุพื้นที่');lastArea=area;
- photos.forEach(p=>insertDefect({id:uid(),area,desc:'',level:'MINOR',status:'NOT PASS',photos:[p]}));
- save();refreshJob();toast(`สร้าง ${photos.length} รายการแล้ว แตะเพื่อใส่รายละเอียด`,4000);
+ const made=photos.map(p=>({id:uid(),area,desc:'',level:'MINOR',status:'NOT PASS',photos:[p]}));
+ made.forEach(d=>insertDefect(d));
+ save();refreshJob();toast(`สร้าง ${made.length} รายการแล้ว — ใส่รายละเอียดทีละรูปได้เลย`,4000);
+ openDefect(made[0].id);
 }
 async function bulkFromDrive(){try{const docs=await pickFromDrive();if(!docs.length)return;const ps=await processImages(docs,driveItem);if(ps.length)await bulkCreate(ps)}catch(e){toast('⚠️ '+(e.message||e.error||e),4000)}}
 async function bulkFromLocal(inp){const files=[...inp.files];inp.value='';if(!files.length)return;const ps=await processImages(files,fileItem);if(ps.length)await bulkCreate(ps)}
@@ -413,33 +494,52 @@ function nextRound(){const n=(+curJob.round||1)+1;if(!confirm(`สร้าง�
 
 /* ===== Report ===== */
 function openReport(){
- const j=curJob,s=stats(j),st=S.settings,insp=j.inspector||st.inspector;
- let h=`<div class="rp"><div class="rp-top"><div><div class="rp-title">HOME INSPECTION REPORT</div><div>รายการตรวจครั้งที่ ${esc(j.round)}</div></div>
- <div class="rp-co">${esc(st.company)}<br><small>${esc(insp)}${st.phone?' · โทร '+esc(st.phone):''}</small></div></div>
- <table class="rp-info"><tr><th>โครงการ</th><td>${esc(j.project)}</td><th>บ้านเลขที่</th><td>${esc(j.house)}</td></tr>
- <tr><th>ลูกค้า</th><td>${esc(j.customer)}</td><th>วันที่ตรวจ</th><td>${thDate(j.date)}</td></tr>
- <tr><th>ผู้ตรวจ</th><td>${esc(insp)}</td><th>เวลา</th><td>${esc(j.time||'-')}</td></tr></table>
- <div class="rp-sum">${[['รายการทั้งหมด',s.total,''],['PASS',s.pass,'ok'],['NOT PASS',s.notpass,'np'],['MAJOR',s.major,'mj'],['MINOR',s.minor,'mn']].map(([l,v,c])=>`<div class="${c}"><b>${v}</b>${l}</div>`).join('')}</div>`;
+ const j=curJob,s=stats(j),st=S.settings,insp=j.inspector||st.inspector||'-';
+ const info=[['โครงการ',j.project],['บ้านเลขที่',j.house],['ลูกค้า',j.customer],['ผู้ตรวจ',insp]];
+ if(st.showDate&&j.date)info.push(['วันที่ตรวจ',thDate(j.date)]);
+ const tiles=[['รายการทั้งหมด',s.total,''],['PASS',s.pass,'ok'],['NOT PASS',s.notpass,'np'],['MAJOR',s.major,'mj'],['MINOR',s.minor,'mn']];
  const links=[...(j.driveFolder?[{label:'โฟลเดอร์รูปภาพ (Google Drive)',url:j.driveFolder}]:[]),...(j.links||[])];
- if(links.length)h+=`<div class="rp-links"><b>ลิงก์แนบ:</b> ${links.map(l=>`<a href="${esc(l.url)}" target="_blank">${esc(l.label)}</a>`).join(' · ')}</div>`;
- if(j.notes)h+=`<div class="rp-links"><b>หมายเหตุ:</b> ${esc(j.notes)}</div>`;
+ let h=`<div class="rp">
+ <div class="rp-head">
+  <div class="rp-brand">${st.logo?`<img class="rp-logo" src="${esc(st.logo)}" alt="">`:''}<div><div class="rp-co">${esc(st.company)}</div>${st.phone?`<div class="rp-ct">โทร ${esc(st.phone)}</div>`:''}</div></div>
+  <div class="rp-tt"><div class="rp-title">HOME INSPECTION REPORT</div><div class="rp-sub">รายงานผลการตรวจบ้าน</div><span class="rp-round">ตรวจครั้งที่ ${esc(j.round)}</span></div>
+ </div>
+ <div class="rp-info">${info.map(([l,v])=>`<div><span>${l}</span><b>${esc(v||'-')}</b></div>`).join('')}</div>
+ <div class="rp-sum">${tiles.map(([l,v,c])=>`<div class="t ${c}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+ if(links.length||j.notes)h+=`<div class="rp-note">${links.length?`<div><b>ลิงก์แนบ:</b> ${links.map(l=>`<a href="${esc(l.url)}" target="_blank">${esc(l.label)}</a>`).join(' · ')}</div>`:''}${j.notes?`<div><b>หมายเหตุ:</b> ${esc(j.notes)}</div>`:''}</div>`;
+ h+=`<table class="rp-tbl">
+ <colgroup><col style="width:36%"><col style="width:8%"><col style="width:32%"><col style="width:12%"><col style="width:12%"></colgroup>
+ <thead><tr class="sp"><td colspan="5"></td></tr>
+ <tr><th>รูปภาพ</th><th>ITEM</th><th>DESCRIPTION OF DEFECT AND COMMENT</th><th>PASS /<br>NOT PASS</th><th>MAJOR /<br>MINOR</th></tr></thead>
+ <tfoot><tr class="sp"><td colspan="5"></td></tr></tfoot><tbody>`;
+ const cnt={};j.defects.forEach(d=>cnt[d.area]=(cnt[d.area]||0)+1);
  let cur=null;
  j.defects.forEach((d,i)=>{
-  if(d.area!==cur){if(cur!==null)h+='</tbody></table>';cur=d.area;
-   h+=`<h3 class="rp-area">${esc(cur)}</h3><table class="rp-tbl"><thead><tr><th class="c-img">รูปภาพ</th><th class="c-no">ITEM</th><th class="c-desc">DESCRIPTION OF DEFECT AND COMMENT</th><th class="c-st">PASS / NOT PASS</th><th class="c-lv">MAJOR / MINOR</th></tr></thead><tbody>`}
-  h+=`<tr><td class="c-img">${d.photos.map(p=>`<img src="${esc(p)}">`).join('')||'-'}</td><td class="c-no">${i+1}</td><td class="c-desc">${esc(d.desc)}</td>
-  <td class="c-st"><span class="tag ${d.status==='PASS'?'PASS':'NOTPASS'}">${d.status}</span></td><td class="c-lv"><span class="tag ${d.level}">${d.level}</span></td></tr>`;
+  if(d.area!==cur){cur=d.area;h+=`<tr class="area"><td colspan="5">${esc(cur)} <small>(${cnt[cur]} รายการ)</small></td></tr>`}
+  const ps=d.photos.slice(0,4),n=ps.length;
+  h+=`<tr class="it"><td class="c-img">${n?`<div class="pg n${n}">${ps.map(p=>`<img src="${esc(p)}" alt="">`).join('')}</div>`:'<div class="pg none">ไม่มีรูป</div>'}</td>
+  <td class="c-no"><span class="no">${i+1}</span></td>
+  <td class="c-desc">${esc(d.desc)||'-'}</td>
+  <td class="c-st"><span class="pill ${d.status==='PASS'?'PASS':'NOTPASS'}">${d.status}</span></td>
+  <td class="c-lv"><span class="pill ${d.level}">${d.level}</span></td></tr>`;
  });
- if(cur!==null)h+='</tbody></table>';
- h+=`<div class="rp-sign"><div>ผู้ตรวจ<br>(${esc(insp)})</div><div>ลูกค้า / ผู้รับรายงาน<br>(${esc(j.customer)})</div></div></div>`;
+ if(!j.defects.length)h+='<tr><td colspan="5" style="text-align:center;padding:20px;color:#888">ยังไม่มีรายการ</td></tr>';
+ h+=`</tbody></table>
+ <div class="rp-sign">
+  <div><div class="ln"></div>ผู้ตรวจ<br><b>( ${esc(insp)} )</b></div>
+  <div><div class="ln"></div>ลูกค้า / ผู้รับรายงาน<br><b>( ${esc(j.customer||'..............................')} )</b></div>
+ </div>
+ <div class="rp-foot">${esc(st.company)} · Home Inspection Report</div></div>`;
  $('report').innerHTML=h;show('vReport');
  document.title=`รายการตรวจ${j.round}โครงการ${j.project} บ้านเลขที่ ${String(j.house).replace(/\//g,'-')}`;
 }
 
 /* ===== Settings & Backup ===== */
 const SMAP={sCompany:'company',sInspector:'inspector',sPhone:'phone',sApiKey:'apiKey',sClientId:'clientId',sAppId:'appId'};
-function openSettings(){for(const k in SMAP)$(k).value=S.settings[SMAP[k]]||'';$('mSettings').classList.remove('hidden')}
-function saveSettings(){for(const k in SMAP)S.settings[SMAP[k]]=$(k).value.trim();accessToken=null;save();closeModal('mSettings');toast('บันทึกการตั้งค่าแล้ว')}
+function renderLogo(){$('sLogoPrev').innerHTML=tmpLogo?`<img src="${tmpLogo}" alt="">`:'<small>ไม่มีโลโก้</small>'}
+async function pickLogo(inp){const f=inp.files[0];inp.value='';if(!f)return;try{tmpLogo=await resizeBlob(f,f.name,400);renderLogo()}catch(e){toast('⚠️ '+e.message)}}
+function openSettings(){for(const k in SMAP)$(k).value=S.settings[SMAP[k]]||'';$('sShowDate').checked=!!S.settings.showDate;tmpLogo=S.settings.logo||'';renderLogo();$('mSettings').classList.remove('hidden')}
+function saveSettings(){for(const k in SMAP)S.settings[SMAP[k]]=$(k).value.trim();S.settings.showDate=$('sShowDate').checked;S.settings.logo=tmpLogo;accessToken=null;save();closeModal('mSettings');toast('บันทึกการตั้งค่าแล้ว');if(view==='vReport')openReport()}
 function exportData(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='defect-backup-'+todayStr()+'.json';a.click()}
 function importData(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d.jobs))throw 0;if(!confirm('แทนที่ข้อมูลปัจจุบันด้วยไฟล์นี้?'))return;S=d;S.settings={...DEF_SETTINGS,...d.settings};save();renderList();toast('นำเข้าข้อมูลแล้ว')}).catch(()=>toast('⚠️ ไฟล์ไม่ถูกต้อง'));inp.value=''}
 
