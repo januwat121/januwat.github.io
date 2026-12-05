@@ -1240,12 +1240,23 @@ async function pickFromDrive(){
  const token=await getToken();
  await new Promise(r=>window.google?.picker?r():gapi.load('picker',r));
  return new Promise(res=>{
-  const v=new google.picker.DocsView(google.picker.ViewId.DOCS_IMAGES).setIncludeFolders(true).setMode(google.picker.DocsViewMode.GRID).setMimeTypes('image/jpeg,image/jpg,image/png,image/gif,image/webp,image/bmp,image/heic,image/heif');
-  const fid=driveId(repFolder());if(fid)v.setParent(fid);
-  new google.picker.PickerBuilder().addView(v).enableFeature(google.picker.Feature.MULTISELECT_ENABLED).setMaxItems(30)
+  // แก้บั๊ก: เดิมกรองเฉพาะรูป ทำให้โฟลเดอร์ย่อยถูกซ่อน → เปิดโฟลเดอร์งานแล้วไม่เห็นรูปที่อยู่ในโฟลเดอร์ย่อย
+  // ตอนนี้แสดงโฟลเดอร์ด้วย และมีหลายแท็บให้เลือก: โฟลเดอร์งาน / My Drive / รูปทั้งหมด / แชร์กับฉัน / ไดรฟ์ที่แชร์
+  const P=google.picker,IMG='image/jpeg,image/jpg,image/png,image/gif,image/webp,image/bmp,image/heic,image/heif';
+  const lab=(v,t)=>{try{v.setLabel&&v.setLabel(t)}catch{}return v};
+  const fv=()=>new P.DocsView(P.ViewId.DOCS).setMimeTypes(IMG+','+FOLDER).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.GRID);
+  const pb=new P.PickerBuilder().enableFeature(P.Feature.MULTISELECT_ENABLED).enableFeature(P.Feature.SUPPORT_DRIVES).setMaxItems(30)
    .setOAuthToken(token).setDeveloperKey(s.apiKey).setAppId(s.appId).setLocale('th')
-   .setCallback(d=>{if(d.action===google.picker.Action.PICKED)res(d.docs);else if(d.action===google.picker.Action.CANCEL)res([])})
-   .build().setVisible(true);
+   .setCallback(d=>{if(d.action===P.Action.PICKED)res((d.docs||[]).filter(x=>x.mimeType!==FOLDER));else if(d.action===P.Action.CANCEL)res([])});
+  const fid=driveId(repFolder());
+  if(fid)pb.addView(lab(fv().setParent(fid),'📁 โฟลเดอร์งานนี้'));
+  pb.addView(lab(fv().setParent('root'),'My Drive'));
+  pb.addView(lab(new P.DocsView(P.ViewId.DOCS_IMAGES).setMode(P.DocsViewMode.GRID),'รูปทั้งหมด (ล่าสุด)'));
+  pb.addView(lab(fv().setOwnedByMe(false),'แชร์กับฉัน'));
+  pb.addView(lab(fv().setEnableDrives(true),'ไดรฟ์ที่แชร์'));
+  if(/^https?:/.test(location.origin))pb.setOrigin(location.origin);
+  const up=new P.DocsUploadView().setIncludeFolders(true);if(fid)up.setParent(fid);pb.addView(up);
+  pb.build().setVisible(true);
  });
 }
 
