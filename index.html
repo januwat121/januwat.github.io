@@ -17,7 +17,7 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{--ink:#111;--mut:#6b7280;--line:#e5e7eb;--bg:#f6f6f7;--own:#3b82f6;--friend:#a855f7;--r1:#fef9c3;--r2:#dcfce7;--hol:#fdecee;--major:#dc3545;--minor:#f59f00;--ok:#16a34a;--np:#6c757d;--pri:#0b5ed7;--dark:#0b3d91;
- --tl:#3d7a70;--tl-d:#2c5a53;--tl-s:#e8f2ef;--sand:#faf6ef;--rl:#e6ecea;--rtx:#2d3a38;--rmut:#7b8986}
+ --tl:#7E7E66;--tl-d:#5c5c48;--tl-s:#f0f0e8;--sand:#faf6ef;--rl:#e6ecea;--rtx:#2d3a38;--rmut:#7b8986}
 *{box-sizing:border-box}
 body{margin:0;font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .top{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
@@ -216,7 +216,7 @@ details.card[open] summary::before{content:'▼ '}
 .rp-prog{margin:0 2px 14px}
 .rp-prog-t{display:flex;justify-content:space-between;font-size:12px;color:#5b6866;margin-bottom:5px}
 .rp-bar{height:8px;background:#edf1ef;border-radius:8px;overflow:hidden}
-.rp-bar i{display:block;height:100%;background:linear-gradient(90deg,#8cc0a4,#4f9a78);border-radius:8px}
+.rp-bar i{display:block;height:100%;background:linear-gradient(90deg,#a9a98f,#7E7E66);border-radius:8px}
 .rp-note{background:var(--sand);border-radius:10px;padding:9px 14px;margin-bottom:14px;line-height:1.65}
 .rp-note a{color:var(--tl)}
 .rp-tbl{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
@@ -225,7 +225,7 @@ details.card[open] summary::before{content:'▼ '}
 .rp-tbl tr.hd th:last-child{border-radius:0 10px 10px 0}
 .rp-tbl td{border-bottom:1px solid var(--rl);padding:7px 6px;vertical-align:middle;overflow-wrap:anywhere}
 .rp-tbl tr{break-inside:avoid;page-break-inside:avoid}
-.rp-tbl tr.area td{color:var(--tl-d);font-weight:700;font-size:14.5px;padding:16px 4px 6px;border-bottom:1.5px solid #bcd6ce}
+.rp-tbl tr.area td{color:var(--tl-d);font-weight:700;font-size:14.5px;padding:16px 4px 6px;border-bottom:1.5px solid #cfcfbd}
 .rp-tbl tr.area td:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tl);margin-right:8px;vertical-align:2px}
 .rp-tbl tr.area{break-after:avoid;page-break-after:avoid}
 .rp-tbl tr.area small{font-weight:400;color:var(--rmut)}
@@ -247,36 +247,40 @@ details.card[open] summary::before{content:'▼ '}
 .rp-tbl .sp{display:none}
 .rp-sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;padding-top:14mm;text-align:center;break-inside:avoid;page-break-inside:avoid;color:var(--rmut)}
 .rp-sign b{color:var(--rtx)}
-.rp-sign .ln{border-bottom:1px solid #c5d2ce;height:16mm;margin-bottom:6px}
+.rp-sign .ln{border-bottom:1px solid #7E7E66;height:16mm;margin-bottom:6px}
 .rp-foot{text-align:center;color:#a3aeab;font-size:11px;margin-top:8mm}
 /* หน้าแรก: รูปปก + หัวเรื่อง + ตารางข้อมูล + สรุป */
 .rp.v2{padding:22px}
 .rp-cover{position:relative;height:92mm;background:#dfe6e3;overflow:hidden;border-radius:12px 12px 0 0}
 .rp-cover img{width:100%;height:100%;object-fit:cover;display:block}
-.rp-cover:after{content:'';position:absolute;left:0;right:0;bottom:0;height:15mm;background:linear-gradient(180deg,rgba(47,66,102,0),rgba(47,66,102,.9))}
-.rp-cover.none{height:12mm;background:linear-gradient(135deg,#2f4266,#4c6390)}.rp-cover.none:after{display:none}
+.rp-cover:after{content:'';position:absolute;left:0;right:0;bottom:0;height:15mm;background:linear-gradient(180deg,rgba(78,78,60,0),rgba(78,78,60,.9))}
+.rp-cover.none{height:12mm;background:linear-gradient(135deg,#5c5c48,#7E7E66)}.rp-cover.none:after{display:none}
 .rp-hero{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:16px 0 14px}
-.rp-kicker{font-size:11.5px;font-weight:700;letter-spacing:1.4px;color:#6b6f78}
+.rp-kicker{font-size:11.5px;font-weight:700;letter-spacing:1.4px;color:#7E7E66}
 .rp-h1{font-family:'Prompt','Sarabun',sans-serif;font-size:22px;font-weight:600;line-height:1.5;color:#1c2330;margin-top:4px}
 .rp-hero .rp-logo{height:48px;max-width:120px;object-fit:contain;flex:none}
-.rp-kv{border:1px solid #e4e1d8;border-radius:12px;overflow:hidden;margin-bottom:14px}
+.rp-kv{border:1.5px solid #c9c9b6;border-radius:12px;overflow:hidden;margin-bottom:14px}
 .rp-kv .kr{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #ece9e1}
 .rp-kv .kr:first-child{border-top:0}
 .rp-kv .kr.full{grid-template-columns:1fr}
 .rp-kv .kc{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 14px;min-width:0}
 .rp-kv .kc+.kc{border-left:1px solid #ece9e1}
-.rp-kv .kc span{color:#5b6270;font-size:13px;white-space:nowrap}
+.rp-kv .kc span{color:#6e6e58;font-size:13px;white-space:nowrap}
 .rp-kv .kc b{font-size:13.5px;font-weight:700;color:#1c2330;text-align:right;overflow-wrap:anywhere}
 .rp-sum6{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:14px}
-.rp-sum6 .t{border:1px solid #e4e1d8;border-radius:12px;padding:10px 4px 8px;text-align:center;background:#fff}
+.rp-sum6 .t{border:1px solid #d6d6c8;border-top:3px solid #7E7E66;border-radius:12px;padding:10px 4px 8px;text-align:center;background:#fff}
 .rp-sum6 .t b{display:block;font-family:'Prompt','Sarabun',sans-serif;font-size:22px;font-weight:600;line-height:1.3;color:#1c2330}
 .rp-sum6 .t span{font-size:10.5px;color:#5b6270}
 .rp-sum6 .ok b{color:#3b7d52}.rp-sum6 .np b{color:#b23a2e}.rp-sum6 .un b{color:#b98a1c}.rp-sum6 .mj b{color:#a3222b}.rp-sum6 .mn b{color:#a5741f}
 /* รายการ defect แบบการ์ด */
 .rp-tbl.it2 tr.it td{border-bottom:3px solid #d32f2f;padding:10px 6px;vertical-align:top}
-.rp-tbl.it2 tr.area td{border-bottom:0;padding-bottom:2px}
+.rp-tbl.it2 tr.area td{border-bottom:0;padding:14px 0 4px}
+.rp-tbl.it2 tr.area td{background:none}
+.rp-tbl.it2 tr.area .ah{display:block;background:#7E7E66;color:#fff;border-radius:8px;padding:6px 12px;font-size:14px}
+.rp-tbl.it2 tr.area .ah small{color:#f0f0e8}
+.rp-tbl.it2 tr.area td:before{display:none}
 .pgw{position:relative}
-.pgw .no{position:absolute;top:6px;left:6px;z-index:2;width:26px;height:26px;font-size:12px;background:#fff;color:#3b4f7a;border:1.5px solid #e4e1d8;box-shadow:0 1px 3px #0002}
+.pgw .no{position:absolute;top:6px;left:6px;z-index:2;width:26px;height:26px;font-size:12px;background:#fff;color:#5c5c48;border:1.5px solid #d6d6c8;box-shadow:0 1px 3px #0002}
 .rp-tbl.it2 .pg{height:52mm}
 .rp-tbl.it2 .c-body{padding:12px 6px 10px 18px}
 .rp-tbl.it2 .c-desc{font-size:15px;font-weight:600;line-height:1.55;color:#1c2330}
@@ -1438,7 +1442,7 @@ function renderPrev(){
  <tfoot><tr class="sp"><td colspan="2"></td></tr></tfoot><tbody>`;
  let n=0;
  const cb=(on,lab,cls)=>`<span class="cb ${on?'on '+cls:''}"><i>${on?'✓':''}</i>${lab}</span>`;
- r.rooms.forEach(rm=>{if(!rm.defects.length)return;h+=`<tr class="area"><td colspan="2">${esc(rm.name)} <small>(${rm.defects.length} รายการ)</small></td></tr>`;
+ r.rooms.forEach(rm=>{if(!rm.defects.length)return;h+=`<tr class="area"><td colspan="2"><span class="ah">${esc(rm.name)} <small>(${rm.defects.length} รายการ)</small></span></td></tr>`;
   rm.defects.forEach(d=>{n++;const ps=d.photos.slice(0,4),k=ps.length;
    h+=`<tr class="it"><td class="c-img"><div class="pgw"><span class="no">${n}</span>${k?`<div class="pg n${k}">${ps.map(p=>`<img src="${esc(p)}" alt="">`).join('')}</div>`:'<div class="pg none">ไม่มีรูป</div>'}</div></td><td class="c-body"><div class="c-desc">${esc(d.desc)||'-'}</div><div class="c-meta">${cb(d.status==='PASS','PASS','ok')}${cb(d.status==='NOT PASS','NOT PASS','np')}${cb(d.level==='MAJOR','MAJOR','mj')}${cb(d.level==='MINOR','MINOR','mn')}<span class="c-area">บริเวณ : ${esc(rm.name)}</span></div></td></tr>`})});
  if(!n)h+='<tr><td colspan="2" style="text-align:center;padding:20px;color:#888">ยังไม่มีรายการ</td></tr>';
