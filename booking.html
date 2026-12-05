@@ -18,14 +18,22 @@ h2{font-size:16px;margin:0 0 10px;color:#10293a}
 h2+h2,.slotsH{margin-top:16px}
 .muted{color:#6b7280;font-size:14px}
 .hidden{display:none!important}
-.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
-.day{flex:none;width:68px;border:1.5px solid #e5e7eb;border-radius:14px;padding:8px 4px;text-align:center;background:#fff;cursor:pointer;font-family:inherit;scroll-snap-align:start;color:#111827}
-.day b{display:block;font-size:22px;line-height:1.2}
-.day span{font-size:12px;color:#6b7280;display:block}
+.calnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calnav b{font-size:16px;color:#10293a}
+.calnav button{border:1px solid #e5e7eb;background:#fff;border-radius:10px;width:40px;height:36px;font-size:18px;cursor:pointer;color:#10293a}
+.calnav button:disabled{opacity:.3;cursor:default}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{text-align:center;font-size:12px;color:#6b7280;padding:2px 0 4px}
+.wd.sun{color:#dc3545}
+.day{border:1.5px solid #e5e7eb;border-radius:12px;padding:5px 0 4px;min-height:54px;text-align:center;background:#fff;cursor:pointer;font-family:inherit;color:#111827;min-width:0}
+.day b{display:block;font-size:17px;line-height:1.2}
+.day span,.day i{font-size:10.5px;display:block;font-style:normal;white-space:nowrap;overflow:hidden}
+.day span{color:#16a34a}
+.day i{color:#dc3545}
+.day.today{border-color:#10293a}
 .day.on{background:#FFC73C;border-color:#FFC73C}.day.on span{color:#4a3d14}
-.day:disabled{opacity:.4;cursor:not-allowed;background:#f3f4f6}
-.day i{font-style:normal;font-size:11px;color:#dc3545;display:block}
-.mon{flex:none;writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;color:#6b7280;padding:0 2px}
+.day:disabled{opacity:.35;cursor:not-allowed;background:#f3f4f6}
+.day.pad{visibility:hidden}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .slot{border:1.5px solid #e5e7eb;border-radius:12px;padding:12px 6px;background:#fff;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;color:#111827}
 .slot.on{background:#10293a;color:#fff;border-color:#10293a}
@@ -152,15 +160,25 @@ async function load(){
  try{$('by').value=localStorage.getItem('bk_by')||''}catch{}
  $('f').classList.remove('hidden');renderDays();
 }
+let calOff=0;
+function calMove(d){calOff+=d;renderDays()}
 function renderDays(){
- const t=new Date();let h='',lastM=-1;
- for(let i=0;i<(+C.days||60);i++){
-  const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i),ds=ymd(d),ok=ADM||dayFree(ds),hol=isHol(ds),n=ADM?dayItems(ds).filter(x=>x.when!=='ทั้งวัน'||!hol).length:0;
-  if(d.getMonth()!==lastM){lastM=d.getMonth();h+=`<span class="mon">${d.toLocaleDateString('th-TH',{month:'short',year:'2-digit'})}</span>`}
-  h+=`<button type="button" class="day ${ds===selDay?'on':''}" ${ok?'':'disabled'} onclick="pickDay('${ds}')"><span>${i===0?'วันนี้':d.toLocaleDateString('th-TH',{weekday:'short'})}</span><b>${d.getDate()}</b>${ADM?(hol?'<i>วันหยุด</i>':n?`<i style="color:#9a3412">${n} งาน</i>`:'<span>ว่าง</span>'):ok?'<span>ว่าง</span>':`<i>${hol?'วันหยุด':'เต็ม'}</i>`}</button>`;
+ const t=new Date(),t0=new Date(t.getFullYear(),t.getMonth(),t.getDate()),N=+C.days||60,last=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()+N-1);
+ const maxOff=(last.getFullYear()-t0.getFullYear())*12+last.getMonth()-t0.getMonth();
+ calOff=Math.max(0,Math.min(calOff,maxOff));
+ const m0=new Date(t0.getFullYear(),t0.getMonth()+calOff,1),dim=new Date(m0.getFullYear(),m0.getMonth()+1,0).getDate();
+ let h=`<div class="calnav" style="grid-column:1/-1"><button type="button" onclick="calMove(-1)" ${calOff<=0?'disabled':''}>‹</button><b>${m0.toLocaleDateString('th-TH',{month:'long',year:'numeric'})}</b><button type="button" onclick="calMove(1)" ${calOff>=maxOff?'disabled':''}>›</button></div>`;
+ h+=['อา','จ','อ','พ','พฤ','ศ','ส'].map((w,i)=>`<div class="wd ${i===0?'sun':''}">${w}</div>`).join('');
+ for(let i=0;i<m0.getDay();i++)h+='<div class="day pad"></div>';
+ for(let k=1;k<=dim;k++){
+  const d=new Date(m0.getFullYear(),m0.getMonth(),k),ds=ymd(d),inR=d>=t0&&d<=last;
+  if(!inR){h+=`<button type="button" class="day" disabled><b>${k}</b></button>`;continue}
+  const ok=ADM||dayFree(ds),hol=isHol(ds),n=ADM?dayItems(ds).filter(x=>x.when!=='ทั้งวัน'||!hol).length:0;
+  const lab=ADM?(hol?'<i>วันหยุด</i>':n?`<i style="color:#9a3412">${n} งาน</i>`:'<span>ว่าง</span>'):ok?'<span>ว่าง</span>':`<i>${hol?'หยุด':+d===+t0?'ปิดแล้ว':'เต็ม'}</i>`;
+  h+=`<button type="button" class="day ${ds===selDay?'on':''} ${+d===+t0?'today':''}" ${ok?'':'disabled'} onclick="pickDay('${ds}')"><b>${k}</b>${lab}</button>`;
  }
  $('days').innerHTML=h;
- if(!selDay){const f=[...document.querySelectorAll('.day:not(:disabled)')][0];if(f)f.click()}
+ if(!selDay){for(let i=0;i<N;i++){const d=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()+i),ds=ymd(d);if(ADM||dayFree(ds)){const off=(d.getFullYear()-t0.getFullYear())*12+d.getMonth()-t0.getMonth();if(off!==calOff){calOff=off}pickDay(ds);return}}}
 }
 function pickDay(ds){selDay=ds;selSlot=null;renderDays();renderSlots();renderAgenda()}
 function renderAgenda(){const a=$('agenda');if(!ADM){a.classList.add('hidden');return}const it=dayItems(selDay);a.classList.remove('hidden');a.innerHTML=`<b>📋 งาน/คิวในวันนี้ (${it.length})</b>`+(it.map(x=>`<div>🕒 ${x.when} · ${x.t||'มีงาน'}</div>`).join('')||'<div class="muted">ว่างทั้งวัน</div>')}
