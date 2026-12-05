@@ -250,8 +250,7 @@ details.card[open] summary::before{content:'▼ '}
 .rp-sign .ln{border-bottom:1px solid #c5d2ce;height:16mm;margin-bottom:6px}
 .rp-foot{text-align:center;color:#a3aeab;font-size:11px;margin-top:8mm}
 /* หน้าแรก: รูปปก + หัวเรื่อง + ตารางข้อมูล + สรุป */
-.rp.v2{padding:22px 0}
-.rp.v2>*{margin-left:22px;margin-right:22px}
+.rp.v2{padding:22px}
 .rp-cover{position:relative;height:92mm;background:#dfe6e3;overflow:hidden;border-radius:12px 12px 0 0}
 .rp-cover img{width:100%;height:100%;object-fit:cover;display:block}
 .rp-cover:after{content:'';position:absolute;left:0;right:0;bottom:0;height:15mm;background:linear-gradient(180deg,rgba(47,66,102,0),rgba(47,66,102,.9))}
@@ -273,6 +272,22 @@ details.card[open] summary::before{content:'▼ '}
 .rp-sum6 .t b{display:block;font-family:'Prompt','Sarabun',sans-serif;font-size:22px;font-weight:600;line-height:1.3;color:#1c2330}
 .rp-sum6 .t span{font-size:10.5px;color:#5b6270}
 .rp-sum6 .ok b{color:#3b7d52}.rp-sum6 .np b{color:#b23a2e}.rp-sum6 .un b{color:#b98a1c}.rp-sum6 .mj b{color:#a3222b}.rp-sum6 .mn b{color:#a5741f}
+/* รายการ defect แบบการ์ด */
+.rp-tbl.it2 tr.it td{border-bottom:3px solid #d32f2f;padding:10px 6px;vertical-align:top}
+.rp-tbl.it2 tr.area td{border-bottom:0;padding-bottom:2px}
+.pgw{position:relative}
+.pgw .no{position:absolute;top:6px;left:6px;z-index:2;width:26px;height:26px;font-size:12px;background:#fff;color:#3b4f7a;border:1.5px solid #e4e1d8;box-shadow:0 1px 3px #0002}
+.rp-tbl.it2 .pg{height:52mm}
+.rp-tbl.it2 .c-body{padding:12px 6px 10px 18px}
+.rp-tbl.it2 .c-desc{font-size:15px;font-weight:600;line-height:1.55;color:#1c2330}
+.c-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:16px;padding-top:10px;border-top:1.5px dashed #e4e1d8}
+.cb{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#2b2f36;white-space:nowrap}
+.cb i{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border:1.6px solid #2b2f36;border-radius:3px;font-style:normal;font-size:11px;line-height:1;color:#fff}
+.cb.on.ok{color:#2f7a4a}.cb.on.ok i{background:#2f7a4a;border-color:#2f7a4a}
+.cb.on.np{color:#b23a2e}.cb.on.np i{background:#b23a2e;border-color:#b23a2e}
+.cb.on.mj{color:#a3222b}.cb.on.mj i{background:#a3222b;border-color:#a3222b}
+.cb.on.mn{color:#a5741f}.cb.on.mn i{background:#b98a1c;border-color:#b98a1c}
+.c-area{margin-left:auto;font-size:12.5px;font-weight:700;color:#5b6270;white-space:nowrap}
 .cover-prev{width:160px;height:90px;border:1px dashed #ccd;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#999;font-size:12px;text-align:center}
 .cover-prev img{width:100%;height:100%;object-fit:cover}
 @media print{
@@ -281,8 +296,7 @@ details.card[open] summary::before{content:'▼ '}
  .noprint{display:none!important}
  main{padding:0;max-width:none}
  #report{overflow:visible}
- .rp.v2{padding:10mm 0 0}
- .rp.v2>*{margin-left:10mm;margin-right:10mm}
+ .rp.v2{padding:10mm 10mm 0}
  .rp.v2 .rp-tbl{break-before:page;page-break-before:always}
  .rp{max-width:none;min-width:0;margin:0;padding:10mm 10mm 0;border-radius:0;border:0}
  .rp-tbl thead{display:table-header-group}.rp-tbl tfoot{display:table-footer-group}
@@ -1419,14 +1433,15 @@ function renderPrev(){
  <div class="rp-sum6">${tiles.map(([l,v,c])=>`<div class="t ${c}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
  if(s.total&&(s.pass||+r.round>1))h+=`<div class="rp-prog"><div class="rp-prog-t"><span>ความคืบหน้าการแก้ไข</span><b>ผ่านแล้ว ${s.pass} จาก ${s.total} รายการ (${pct}%)</b></div><div class="rp-bar"><i style="width:${pct}%"></i></div></div>`;
  if(links.length||r.notes)h+=`<div class="rp-note">${links.length?`<div><b>ลิงก์แนบ:</b> ${links.map(l=>`<a href="${esc(l.url)}" target="_blank">${esc(l.label)}</a>`).join(' · ')}</div>`:''}${r.notes?`<div><b>หมายเหตุ:</b> ${esc(r.notes)}</div>`:''}</div>`;
- h+=`<table class="rp-tbl"><colgroup><col style="width:36%"><col style="width:8%"><col style="width:32%"><col style="width:12%"><col style="width:12%"></colgroup>
- <thead><tr class="sp"><td colspan="5"></td></tr><tr class="hd"><th>รูปภาพ</th><th>ITEM</th><th>DESCRIPTION OF DEFECT AND COMMENT</th><th>PASS /<br>NOT PASS</th><th>MAJOR /<br>MINOR</th></tr></thead>
- <tfoot><tr class="sp"><td colspan="5"></td></tr></tfoot><tbody>`;
+ h+=`<table class="rp-tbl it2"><colgroup><col style="width:36%"><col style="width:64%"></colgroup>
+ <thead><tr class="sp"><td colspan="2"></td></tr></thead>
+ <tfoot><tr class="sp"><td colspan="2"></td></tr></tfoot><tbody>`;
  let n=0;
- r.rooms.forEach(rm=>{if(!rm.defects.length)return;h+=`<tr class="area"><td colspan="5">${esc(rm.name)} <small>(${rm.defects.length} รายการ)</small></td></tr>`;
+ const cb=(on,lab,cls)=>`<span class="cb ${on?'on '+cls:''}"><i>${on?'✓':''}</i>${lab}</span>`;
+ r.rooms.forEach(rm=>{if(!rm.defects.length)return;h+=`<tr class="area"><td colspan="2">${esc(rm.name)} <small>(${rm.defects.length} รายการ)</small></td></tr>`;
   rm.defects.forEach(d=>{n++;const ps=d.photos.slice(0,4),k=ps.length;
-   h+=`<tr><td class="c-img">${k?`<div class="pg n${k}">${ps.map(p=>`<img src="${esc(p)}" alt="">`).join('')}</div>`:'<div class="pg none">ไม่มีรูป</div>'}</td><td class="c-no"><span class="no">${n}</span></td><td class="c-desc">${esc(d.desc)||'-'}</td><td class="c-st"><span class="pill ${d.status==='PASS'?'PASS':'NOTPASS'}">${d.status}</span></td><td class="c-lv"><span class="pill ${d.level}">${d.level}</span></td></tr>`})});
- if(!n)h+='<tr><td colspan="5" style="text-align:center;padding:20px;color:#888">ยังไม่มีรายการ</td></tr>';
+   h+=`<tr class="it"><td class="c-img"><div class="pgw"><span class="no">${n}</span>${k?`<div class="pg n${k}">${ps.map(p=>`<img src="${esc(p)}" alt="">`).join('')}</div>`:'<div class="pg none">ไม่มีรูป</div>'}</div></td><td class="c-body"><div class="c-desc">${esc(d.desc)||'-'}</div><div class="c-meta">${cb(d.status==='PASS','PASS','ok')}${cb(d.status==='NOT PASS','NOT PASS','np')}${cb(d.level==='MAJOR','MAJOR','mj')}${cb(d.level==='MINOR','MINOR','mn')}<span class="c-area">บริเวณ : ${esc(rm.name)}</span></div></td></tr>`})});
+ if(!n)h+='<tr><td colspan="2" style="text-align:center;padding:20px;color:#888">ยังไม่มีรายการ</td></tr>';
  h+=`</tbody></table><div class="rp-sign">
  <div><div class="ln"></div>ผู้ตรวจ<br><b>( ${esc(insp?.name||'..............................')} )</b>${insp?.license?`<br><small>เลขทะเบียน กว. ${esc(insp.license)}</small>`:''}</div>
  <div><div class="ln"></div>ลูกค้า / ผู้รับรายงาน<br><b>( ${esc(r.customer||'..............................')} )</b></div></div>
