@@ -898,7 +898,7 @@ function jobCard(j){
   <button class="x" onclick="delJob('${j.id}')">🗑 ลบ</button>
  </div></div>`;
 }
-function togJob(id,f){const j=getJob(id);j[f]=!j[f];if(f==='paid')saveMeta();else autoG(j,true);rerender()}
+function togJob(id,f){const j=getJob(id);if(f==='done'&&!j.done&&!confirm(`ยืนยันว่าตรวจเสร็จแล้ว?\n\n${j.code?j.code+' ':''}${j.project||''} ${j.house||''}\n${thShort(j.date)} ${j.timeSlot||''}`))return;j[f]=!j[f];if(f==='paid')saveMeta();else autoG(j,true);rerender()}
 function delJob(id){const j=getJob(id);if(!confirm(`ลบงาน "${j.code} ${j.project} ${j.house}" ?\n(รายงานในสมุดตรวจบ้านจะยังอยู่)`))return;trashG(j);S.jobs=S.jobs.filter(x=>x!==j);saveMeta();rerender();if(tokOk()&&S.gTrash.length)flushTrash().catch(()=>{})}
 
 /* ===== เพิ่มงานใหม่: แปะข้อความ LINE ===== */
