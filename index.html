@@ -292,9 +292,14 @@ details.card[open] summary::before{content:'▼ '}
 .cb.on.mj{color:#a3222b}.cb.on.mj i{background:#a3222b;border-color:#a3222b}
 .cb.on.mn{color:#a5741f}.cb.on.mn i{background:#b98a1c;border-color:#b98a1c}
 .c-area{margin-left:auto;font-size:12.5px;font-weight:700;color:#5b6270;white-space:nowrap}
-.sugbox{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fafaf7}
-.sugl{display:flex;flex-wrap:wrap;gap:6px;max-height:240px;overflow:auto;margin:8px 0 6px}
-.sg{font-family:inherit;font-size:13.5px;text-align:left;border:1px solid #d6d6c8;border-left:4px solid var(--minor);background:#fff;border-radius:14px;padding:5px 10px 5px 8px;cursor:pointer;line-height:1.35;color:var(--ink)}
+.sugbox{margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#fafaf7}
+.sugbox small{font-size:11.5px}
+#mDefect .seg button{padding:7px}
+#mDefect label{margin:6px 0 3px}
+.mfoot{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border-top:1px solid var(--line);margin:12px -16px calc(-16px - env(safe-area-inset-bottom));padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-radius:0 0 16px 16px}
+@media(max-width:640px){.mfoot .kbd{display:none}}
+.sugl{display:flex;flex-wrap:wrap;gap:4px;max-height:190px;overflow:auto;margin:6px 0 4px}
+.sg{font-family:inherit;font-size:12px;text-align:left;border:1px solid #d6d6c8;border-left:3px solid var(--minor);background:#fff;border-radius:12px;padding:2px 8px 2px 6px;cursor:pointer;line-height:1.35;color:var(--ink)}
 .sg.MAJOR{border-left-color:var(--major)}
 .sg.on{background:#7E7E66;color:#fff;border-color:#7E7E66}.sg.on.MINOR{border-left-color:#ffd27a}.sg.on.MAJOR{border-left-color:#ff9a9a}
 .cover-prev{width:160px;height:90px;border:1px dashed #ccd;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#999;font-size:12px;text-align:center}
@@ -606,18 +611,19 @@ details.card[open] summary::before{content:'▼ '}
    <label style="margin-top:0">ห้อง / บริเวณ</label><select id="mRoom"></select>
    <label>รายละเอียด (DESCRIPTION OF DEFECT AND COMMENT)</label>
    <select id="mPhrase"></select>
-   <textarea id="mDesc" rows="4" style="margin-top:6px"></textarea>
+   <textarea id="mDesc" rows="3" style="margin-top:6px"></textarea>
    <div class="row" style="margin-top:4px"><button class="btn sm sec" onclick="savePhrase()">⭐ เก็บเป็นวลีที่ใช้บ่อย</button></div>
    <div class="sugbox"><div class="row between"><b id="mSugT" style="font-size:14px"></b><input id="mSugQ" placeholder="🔍 ค้นหา" style="width:150px;padding:5px 10px" oninput="sugQ=this.value;renderSug()"></div><div id="mSug" class="sugl" onclick="const b=event.target.closest('.sg');if(b)pickSug(b)"></div><small class="muted">แตะเพื่อเพิ่มลงรายละเอียด แตะอีกครั้งเพื่อเอาออก (เลือกได้หลายข้อ) · ⭐ = วลีที่คุณเก็บไว้สำหรับห้องประเภทนี้</small></div>
    <label>ระดับ</label>
    <div class="seg" id="mLevel"><button data-v="MAJOR">MAJOR</button><button data-v="MINOR">MINOR</button></div>
    <label>สถานะ</label>
    <div class="seg" id="mStatus"><button data-v="NOT PASS">NOT PASS</button><button data-v="PASS">PASS</button></div>
-   <div class="row between" style="margin-top:18px">
-    <button class="btn red" id="mDel" onclick="delDefect()">ลบ</button>
-    <div class="row"><button class="btn" onclick="saveDefect()">บันทึก</button><button class="btn green" id="mNext" onclick="saveDefect(true)">บันทึก & ถัดไป ›</button></div>
-   </div>
   </div>
+ </div>
+ <div class="mfoot">
+  <button class="btn red" id="mDel" onclick="delDefect()">ลบ</button>
+  <small class="muted kbd">Ctrl+Enter = บันทึก & ถัดไป</small>
+  <div class="row"><button class="btn" onclick="saveDefect()">บันทึก</button><button class="btn green" id="mNext" onclick="saveDefect(true)">บันทึก & ถัดไป ›</button></div>
  </div>
 </div></div>
 
@@ -1609,7 +1615,7 @@ async function importFile(inp){
   else if(canAuto()&&Date.now()-lastSync>30000)syncNow(true);
  });
  setInterval(()=>{if(document.visibilityState==='visible'&&canAuto()&&Date.now()-lastSync>120000)syncNow(true)},30000);
- document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('lb').classList.contains('hidden'))return $('lb').classList.add('hidden');const md=[...document.querySelectorAll('.modal:not(.hidden)')].pop();if(md)closeModal(md.id)});
+ document.addEventListener('keydown',e=>{if(!$('mDefect').classList.contains('hidden')&&(e.ctrlKey||e.metaKey)){if(e.key==='Enter'){e.preventDefault();return saveDefect(!$('mNext').classList.contains('hidden'))}if(e.key.toLowerCase()==='s'){e.preventDefault();return saveDefect()}}if(e.key!=='Escape')return;if(!$('lb').classList.contains('hidden'))return $('lb').classList.add('hidden');const md=[...document.querySelectorAll('.modal:not(.hidden)')].pop();if(md)closeModal(md.id)});
  go('jobs');setSyncUI();
  if(canAuto())syncNow(true);
 })();
