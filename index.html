@@ -292,6 +292,9 @@ details.card[open] summary::before{content:'▼ '}
 .cb.on.mj{color:#a3222b}.cb.on.mj i{background:#a3222b;border-color:#a3222b}
 .cb.on.mn{color:#a5741f}.cb.on.mn i{background:#b98a1c;border-color:#b98a1c}
 .c-area{margin-left:auto;font-size:12.5px;font-weight:700;color:#5b6270;white-space:nowrap}
+.qk{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.q{font-family:inherit;font-size:12.5px;font-weight:600;border:1px solid #d1d5db;background:#fff;border-radius:16px;padding:4px 11px;cursor:pointer;color:var(--ink)}
+.q.on.ok{background:var(--ok);color:#fff;border-color:var(--ok)}.q.on.np{background:var(--np);color:#fff;border-color:var(--np)}
 .pdd{position:relative}
 .pdd-b{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;font-family:inherit;font-size:16px;padding:9px 11px;border:1px solid #d1d5db;border-radius:10px;background:#fff;cursor:pointer;color:var(--ink)}
 .pdd-l{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:#fff;border:1px solid #d1d5db;border-radius:10px;box-shadow:0 8px 24px #0002;max-height:300px;overflow:auto;padding:4px}
@@ -456,7 +459,7 @@ details.card[open] summary::before{content:'▼ '}
    <label class="chk"><input type="checkbox" id="sCloudSync" onchange="saveSettings(true);setSyncUI();if(this.checked)syncNow()"> 🔄 เปิดซิงก์ข้อมูลข้ามเครื่อง</label>
    <div class="li" style="margin-top:4px"><span class="li-t" id="syncStat"></span><button class="btn sm" onclick="syncNow()">ซิงก์ตอนนี้</button></div>
    <p class="muted">ตั้งค่ามือถือเร็วๆ: กดปุ่มด้านล่าง แล้วส่งลิงก์ให้ตัวเองทาง LINE เปิดลิงก์บนมือถือ ระบบจะใส่ Client ID / API Key / App ID ให้เอง แล้วกด ☁️ ซิงก์ มุมขวาบน</p>
-   <button class="btn sec" onclick="copySetupLink()">📲 คัดลอกลิงก์ตั้งค่าสำหรับมือถือ</button>
+   <div class="row"><button class="btn sec" onclick="copySetupLink()">📲 คัดลอกลิงก์ตั้งค่าสำหรับมือถือ</button><button class="btn sec" onclick="pasteSetup()">📥 วางลิงก์ตั้งค่า (บนมือถือ)</button></div>
   </div>
 
   <div class="card">
@@ -536,6 +539,7 @@ details.card[open] summary::before{content:'▼ '}
     <button class="btn" onclick="go('prev')">📄 ดูรายงาน / PDF</button>
     <button class="btn sec" onclick="backupCur()">☁️ สำรองไป Drive</button>
     <button class="btn sec" onclick="downloadRep()">💾 ดาวน์โหลดไฟล์สำรอง</button>
+    <button class="btn sec" onclick="nextRep(curRep.id)">🔁 สร้างรายงานตรวจครั้งถัดไป</button>
    </div>
   </div>
   <div class="card">
@@ -545,7 +549,8 @@ details.card[open] summary::before{content:'▼ '}
     <input id="roomNew" placeholder="หรือพิมพ์ชื่อห้องเอง" style="flex:1;min-width:150px;width:auto" onkeydown="if(event.key==='Enter'){addRoomName(this.value);this.value=''}">
     <button class="btn" onclick="addRoomName($('roomNew').value);$('roomNew').value=''">+ เพิ่มห้อง</button>
    </div>
-   <p class="muted" style="margin:8px 0 0">ลาก ⠿ เพื่อเรียงห้อง หรือเรียงรายการในห้อง</p>
+   <div class="target hidden" id="reRound" style="margin-top:10px"></div>
+   <div class="row between" style="margin-top:8px"><p class="muted" style="margin:0">ลาก ⠿ เพื่อเรียงห้อง หรือเรียงรายการในห้อง</p><label class="chk" style="margin:0;font-size:14px"><input type="checkbox" id="hidePass" onchange="renderRooms()"> ซ่อนรายการที่ PASS แล้ว</label></div>
    <div id="roomList"></div>
   </div>
  </section>
@@ -1236,6 +1241,8 @@ async function syncNow(silent){
   if(syncAgain&&!syncErr){clearTimeout(syncT);syncT=setTimeout(()=>tokOk()&&syncNow(true),1500)}
  }
 }
+function applySetup(str){const m=String(str||'').match(/#setup=([A-Za-z0-9+\/=%]+)/);if(!m)return false;const c=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));Object.assign(S.settings,{clientId:c.clientId||S.settings.clientId,apiKey:c.apiKey||S.settings.apiKey,appId:c.appId||S.settings.appId,cloudSync:true});return true}
+async function pasteSetup(){let t='';try{t=await navigator.clipboard.readText()}catch{}if(!/#setup=/.test(t))t=prompt('วางลิงก์ตั้งค่าที่คัดลอกจาก PC')||'';try{if(!applySetup(t))return toast('ลิงก์ไม่ถูกต้อง');await flushMeta();clearTok();renderSet();setSyncUI();toast('ตั้งค่าเรียบร้อย ✅ กด "ซิงก์ตอนนี้" เพื่อเข้าสู่ระบบและดึงข้อมูล',6000)}catch(e){toast('ลิงก์ไม่ถูกต้อง')}}
 async function copySetupLink(){
  saveSettings(true);const s=S.settings;if(!s.clientId)return toast('ใส่ OAuth Client ID ก่อน');
  if(location.protocol==='file:')return toast('ต้องเปิดเว็บจากลิงก์ https ที่ฝากไว้ก่อน (ตอนนี้เปิดจากไฟล์ในเครื่อง)',6000);
@@ -1335,19 +1342,43 @@ function renderInc(){
 /* ===== สมุดตรวจบ้าน ===== */
 function renderBook(){
  const q=$('bookQ').value.trim().toLowerCase(),list=[...S.repIndex].filter(r=>!q||r.title.toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated);
- $('bookList').innerHTML=list.map(r=>`<div class="card bk" onclick="openRep('${r.id}')"><div class="flex1"><div class="bk-t">${esc(r.title)}</div><small class="muted">แก้ไขล่าสุด ${fmtTS(r.updated)}</small>${r.backedAt>=r.updated?' <small class="gs">☁️ สำรองแล้ว</small>':''}</div><button class="ib x" onclick="event.stopPropagation();delRep('${r.id}')">ลบ</button></div>`).join('')||'<div class="card muted">ยังไม่มีรายงาน</div>';
+ $('bookList').innerHTML=list.map(r=>`<div class="card bk" onclick="openRep('${r.id}')"><div class="flex1"><div class="bk-t">${esc(r.title)}</div><small class="muted">แก้ไขล่าสุด ${fmtTS(r.updated)}</small>${r.backedAt>=r.updated?' <small class="gs">☁️ สำรองแล้ว</small>':''}</div><button class="btn sm sec" onclick="event.stopPropagation();nextRep('${r.id}')" title="สร้างรายงานตรวจครั้งถัดไป">🔁 ครั้งถัดไป</button><button class="ib x" onclick="event.stopPropagation();delRep('${r.id}')">ลบ</button></div>`).join('')||'<div class="card muted">ยังไม่มีรายงาน</div>';
 }
 async function newRepBlank(){const r=repFromJob(null);await putRep(r);openRep(r.id)}
 async function openRep(id){await flushRep();const r=await DB.get('rep:'+id);if(!r)return toast('ไม่พบรายงานนี้ (ถ้าเพิ่งสร้างจากอีกเครื่อง กด ☁️ ซิงก์ก่อน)',4000);curRep=r;go('rep')}
 async function delRep(id){const r=S.repIndex.find(x=>x.id===id);if(!confirm(`ลบรายงาน\n${r.title}\n\nลบแล้วกู้คืนไม่ได้ (ไฟล์สำรองใน Drive ยังอยู่)`))return;dropRepSave(id);await DB.del('rep:'+id);S.repIndex=S.repIndex.filter(x=>x.id!==id);S.jobs.forEach(j=>{if(j.reportId===id)j.reportId=''});if(curRep?.id===id)curRep=null;saveMeta();renderBook();setHead()}
+const nk=s=>String(s||'').replace(/\s+/g,'').toLowerCase();
+const findPrevRep=(proj,house,round)=>S.repIndex.filter(x=>nk(x.project)===nk(proj)&&nk(x.house)===nk(house)&&+x.round===round).sort((a,b)=>b.updated-a.updated)[0];
+// คัดลอกรายการจากรายงานครั้งก่อน (only=true: เฉพาะที่ยังไม่ผ่าน)
+function copyPrev(p,r,only){
+ r.rooms=p.rooms.map(rm=>({id:uid(),name:rm.name,defects:rm.defects.filter(d=>!only||d.status!=='PASS').map(d=>({...d,id:uid(),status:only?'NOT PASS':d.status}))})).filter(rm=>rm.defects.length);
+ r.links=[...(p.links||[])];r.driveFolder=r.driveFolder||p.driveFolder||'';r.location=r.location||p.location||'';r.cover=r.cover||p.cover||'';r.prevId=p.id;
+}
+// สร้างรายงานตรวจครั้งถัดไปจากรายงานนี้ (ใช้ได้ทั้งครั้งที่ 2, 3, 4, ...)
+async function nextRep(id){
+ await flushRep();
+ const p=id===curRep?.id?curRep:await DB.get('rep:'+id);if(!p)return toast('ไม่พบรายงาน');
+ const rn=(+p.round||1)+1,exist=findPrevRep(p.project,p.house,rn);
+ if(exist){if(confirm(`มีรายงานตรวจครั้งที่ ${rn} ของบ้านหลังนี้อยู่แล้ว\nเปิดรายงานนั้นไหม?`))return openRep(exist.id);if(!confirm('สร้างรายงานใหม่อีกฉบับ?'))return}
+ const np=p.rooms.reduce((n,rm)=>n+rm.defects.filter(d=>d.status!=='PASS').length,0),all=p.rooms.reduce((n,rm)=>n+rm.defects.length,0);
+ if(!np&&!confirm(`รายงานครั้งที่ ${p.round||1} ผ่านครบทุกรายการแล้ว\nยังต้องการสร้างรายงานครั้งที่ ${rn} ไหม?`))return;
+ const only=np?confirm(`สร้างรายงานตรวจครั้งที่ ${rn} จากครั้งที่ ${p.round||1}\n\nกด OK = คัดลอกเฉพาะรายการที่ยังไม่ผ่าน (${np} รายการ) — แนะนำ\nกด ยกเลิก = คัดลอกทุกรายการ (${all} รายการ)`):true;
+ const job=S.jobs.find(j=>!j.lockOnly&&nk(j.project)===nk(p.project)&&nk(j.house)===nk(p.house)&&+j.round===rn&&!(j.reportId&&S.repIndex.some(x=>x.id===j.reportId)));
+ const r=job?repFromJob(job):{...repFromJob(null),project:p.project,house:p.house,customer:p.customer,code:p.code,round:rn,inspectorId:p.inspectorId,location:p.location||''};
+ copyPrev(p,r,only);if(job)job.reportId=r.id;
+ await putRep(r);await openRep(r.id);
+ toast(`สร้างรายงานตรวจครั้งที่ ${rn} แล้ว ✅ กด ✓ PASS / ✗ NOT PASS ที่แต่ละรายการได้เลย`,5000);
+}
+function qSet(roomId,defId,v){const d=findRoom(roomId)?.defects.find(x=>x.id===defId);if(!d)return;d.status=v;saveRepSoon();renderRooms()}
+function roomPass(i){const rm=curRep.rooms[i];if(!confirm(`ตั้งทุกรายการใน "${rm.name}" เป็น PASS?`))return;rm.defects.forEach(d=>d.status='PASS');saveRepSoon();renderRooms()}
 async function jobReport(id){
  const j=getJob(id);
  if(j.reportId&&S.repIndex.some(r=>r.id===j.reportId))return openRep(j.reportId);
  const r=repFromJob(j);
- const prev=+j.round>1&&S.repIndex.find(x=>x.project===j.project&&x.house===j.house&&+x.round===+j.round-1);
+ const prev=+j.round>1&&findPrevRep(j.project,j.house,+j.round-1);
  if(prev&&confirm(`พบรายงานตรวจครั้งที่ ${j.round-1} ของบ้านหลังนี้\nคัดลอกรายการที่ยังไม่ผ่าน (NOT PASS) มาด้วยไหม?`)){
   const p=await DB.get('rep:'+prev.id);
-  if(p){r.rooms=p.rooms.map(rm=>({id:uid(),name:rm.name,defects:rm.defects.filter(d=>d.status!=='PASS').map(d=>({...d,id:uid()}))})).filter(rm=>rm.defects.length);r.links=[...(p.links||[])];if(!r.driveFolder)r.driveFolder=p.driveFolder||''}
+  if(p)copyPrev(p,r,true);
  }
  j.reportId=r.id;await putRep(r);openRep(r.id);
 }
@@ -1370,15 +1401,16 @@ function addRepLink(){let url=$('lnUrl').value.trim();if(!url)return;if(!/^https
 function renderRooms(){
  const used=new Set(curRep.rooms.map(r=>r.name));
  $('roomPick').innerHTML='<option value="">+ เลือกห้องจากรายการ...</option>'+S.rooms.map(n=>`<option value="${esc(n)}">${used.has(n)?'✓ ':''}${esc(n)}</option>`).join('');
- let n=0;
+ let n=0;const hp=$('hidePass').checked,pr=+curRep.round>1;
+ $('reRound').classList.toggle('hidden',!pr);if(pr)$('reRound').innerHTML=`🔁 <b>ตรวจครั้งที่ ${esc(curRep.round)}</b> — กด <b>✓ PASS</b> / <b>✗ NOT PASS</b> ที่แต่ละรายการได้เลย ไม่ต้องเปิดรายการ`;
  $('roomList').innerHTML=curRep.rooms.map((rm,i)=>{
-  const items=rm.defects.map(d=>{n++;return `<div class="defect sortable" onclick="openDefect('${rm.id}','${d.id}')"><span class="drag" onclick="event.stopPropagation()">⠿</span><div>${d.photos[0]?`<img class="dthumb" src="${esc(d.photos[0])}" loading="lazy" alt="">`:'<div class="nophoto">ไม่มีรูป</div>'}</div><div><b>#${n}</b> ${d.photos.length>1?`<small>(${d.photos.length} รูป)</small>`:''}<br>${esc(d.desc)||'<i style="color:#999">แตะเพื่อใส่รายละเอียด</i>'}<div class="row" style="margin-top:4px"><span class="tag ${d.level}">${d.level}</span><span class="tag ${d.status==='PASS'?'PASS':'NOTPASS'}">${d.status}</span></div></div></div>`}).join('');
-  return `<div class="room sortable"><div class="room-h"><span class="drag">⠿</span><b>${esc(rm.name)}</b><small class="muted">${rm.defects.length} รายการ</small><span class="flex1"></span>${S.rooms.includes(rm.name)?'':`<button class="ib" title="เก็บเป็น base" onclick="baseRoom(${i})">⭐</button>`}<button class="ib" onclick="mvRoom(${i},-1)" ${i===0?'disabled':''}>▲</button><button class="ib" onclick="mvRoom(${i},1)" ${i===curRep.rooms.length-1?'disabled':''}>▼</button><button class="ib" onclick="renameRoom(${i})">✏️</button><button class="ib x" onclick="rmRoom(${i})">✕</button></div>
+  const items=rm.defects.map(d=>{n++;if(hp&&d.status==='PASS')return '';return `<div class="defect sortable" onclick="openDefect('${rm.id}','${d.id}')"><span class="drag" onclick="event.stopPropagation()">⠿</span><div>${d.photos[0]?`<img class="dthumb" src="${esc(d.photos[0])}" loading="lazy" alt="">`:'<div class="nophoto">ไม่มีรูป</div>'}</div><div><b>#${n}</b> ${d.photos.length>1?`<small>(${d.photos.length} รูป)</small>`:''}<br>${esc(d.desc)||'<i style="color:#999">แตะเพื่อใส่รายละเอียด</i>'}<div class="row" style="margin-top:4px"><span class="tag ${d.level}">${d.level}</span></div><div class="qk" onclick="event.stopPropagation()"><button class="q ${d.status==='PASS'?'on ok':''}" onclick="qSet('${rm.id}','${d.id}','PASS')">✓ PASS</button><button class="q ${d.status!=='PASS'?'on np':''}" onclick="qSet('${rm.id}','${d.id}','NOT PASS')">✗ NOT PASS</button></div></div></div>`}).join('');
+  return `<div class="room sortable"><div class="room-h"><span class="drag">⠿</span><b>${esc(rm.name)}</b><small class="muted">${rm.defects.length} รายการ</small><span class="flex1"></span>${S.rooms.includes(rm.name)?'':`<button class="ib" title="เก็บเป็น base" onclick="baseRoom(${i})">⭐</button>`}${rm.defects.length?`<button class="q" style="margin-right:4px" onclick="roomPass(${i})">✓ ผ่านทั้งห้อง</button>`:''}<button class="ib" onclick="mvRoom(${i},-1)" ${i===0?'disabled':''}>▲</button><button class="ib" onclick="mvRoom(${i},1)" ${i===curRep.rooms.length-1?'disabled':''}>▼</button><button class="ib" onclick="renameRoom(${i})">✏️</button><button class="ib x" onclick="rmRoom(${i})">✕</button></div>
   <div class="dlist" data-room="${rm.id}">${items}</div>${items?'':'<p class="muted">ยังไม่มีรายการ</p>'}
   <div class="row mt"><button class="btn sm" onclick="openDefect('${rm.id}')">+ เพิ่มรายการ</button><button class="btn sm sec" onclick="bulkDrive('${rm.id}')">🖼️ หลายรูปจาก Drive</button><label class="btn sm sec">📷 หลายรูปจากเครื่อง<input type="file" accept="image/*,.heic,.heif" multiple hidden onchange="bulkLocal(this,'${rm.id}')"></label></div></div>`;
  }).join('')||'<p class="muted" style="margin-top:12px">ยังไม่มีห้อง — เลือกห้องด้านบนเพื่อเริ่ม</p>';
  makeSortable($('roomList'),(f,t)=>{moveArr(curRep.rooms,f,t);saveRepSoon();renderRooms()});
- document.querySelectorAll('#roomList .dlist').forEach(b=>{const rm=findRoom(b.dataset.room);makeSortable(b,(f,t)=>{moveArr(rm.defects,f,t);saveRepSoon();renderRooms()})});
+ if(!hp)document.querySelectorAll('#roomList .dlist').forEach(b=>{const rm=findRoom(b.dataset.room);makeSortable(b,(f,t)=>{moveArr(rm.defects,f,t);saveRepSoon();renderRooms()})});
  const fl=flatDefs(),p=fl.filter(x=>x.d.status==='PASS').length;
  $('repStats').innerHTML=`<span class="tag INFO">ทั้งหมด ${fl.length}</span><span class="tag MAJOR">MAJOR ${fl.filter(x=>x.d.level==='MAJOR').length}</span><span class="tag MINOR">MINOR ${fl.filter(x=>x.d.level==='MINOR').length}</span><span class="tag PASS">PASS ${p}</span>`;
 }
@@ -1607,7 +1639,7 @@ async function importFile(inp){
  // ลิงก์ตั้งค่าสำหรับมือถือ (#setup=...)
  const hm=location.hash.match(/^#setup=([^&]+)/);
  if(hm){
-  try{const c=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(hm[1])))));Object.assign(S.settings,{clientId:c.clientId||S.settings.clientId,apiKey:c.apiKey||S.settings.apiKey,appId:c.appId||S.settings.appId,cloudSync:true});await flushMeta();setTimeout(()=>toast('ตั้งค่าเรียบร้อย ✅ กดปุ่ม ☁️ ซิงก์ มุมขวาบน เพื่อเข้าสู่ระบบและดึงข้อมูล',7000),400)}catch(e){console.warn(e)}
+  try{applySetup(location.hash);await flushMeta();setTimeout(()=>toast('ตั้งค่าเรียบร้อย ✅ กดปุ่ม ☁️ ซิงก์ มุมขวาบน เพื่อเข้าสู่ระบบและดึงข้อมูล',7000),400)}catch(e){console.warn(e)}
   history.replaceState(null,'',location.pathname+location.search);
  }
  navigator.storage?.persist?.();
