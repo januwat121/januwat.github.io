@@ -296,6 +296,13 @@ details.card[open] summary::before{content:'▼ '}
 .q{font-family:inherit;font-size:12.5px;font-weight:600;border:1px solid #d1d5db;background:#fff;border-radius:16px;padding:4px 11px;cursor:pointer;color:var(--ink)}
 .tabs i{font-style:normal;margin-right:5px}
 .fab{display:none}
+.rtog{display:inline-flex;align-items:baseline;gap:6px;cursor:pointer;user-select:none;padding:4px 2px}
+.rtog .chev{font-size:14px;color:#6b7280;width:14px}
+.room.shut .room-h{border-bottom:0;padding-bottom:0}
+.rthumbs{display:inline-flex;align-items:center;gap:3px;margin-left:6px;cursor:pointer}
+.rthumbs img{width:34px;height:26px;object-fit:cover;border-radius:4px}
+.rthumbs small{font-size:12px;color:#6b7280;margin-left:2px}
+@media(max-width:640px){.rthumbs img{width:28px;height:22px}.rthumbs{order:5;width:100%;margin:4px 0 0 34px}}
 .ritog{display:none}
 @media(max-width:640px){
  /* แถบเมนูล่างแบบแอป */
@@ -310,7 +317,10 @@ details.card[open] summary::before{content:'▼ '}
  .btn{padding:10px 14px}
  .acts button,.acts a{padding:8px 11px;font-size:14px}
  .st{padding:7px 12px;font-size:14px}
- .q{padding:7px 14px;font-size:14px}
+ .q{padding:7px 11px;font-size:13.5px}
+ .qk{flex-wrap:nowrap}
+ .q{white-space:nowrap}
+ .room.shut .room-h>.q,.room.shut .room-h>.ib{display:none}
  .ib,.li-a button{padding:7px 9px;font-size:19px}
  /* หน้าต่าง defect เต็มจอ */
  #mDefect .sheet,#mJob .sheet{border-radius:0;max-height:none;height:100%;max-width:none}
@@ -582,6 +592,7 @@ details.card[open] summary::before{content:'▼ '}
   </div>
   <div class="card">
    <div class="row between"><h3 style="margin:0">ห้อง / บริเวณ</h3><div id="repStats" class="row"></div></div>
+   <div class="row" style="margin-top:8px"><button class="btn sm sec" onclick="allRooms(false)">▸ ย่อทุกห้อง</button><button class="btn sm sec" onclick="allRooms(true)">▾ ขยายทุกห้อง</button></div>
    <div class="row mt">
     <select id="roomPick" style="flex:1;min-width:170px;width:auto" onchange="addRoomName(this.value);this.value=''"></select>
     <input id="roomNew" placeholder="หรือพิมพ์ชื่อห้องเอง" style="flex:1;min-width:150px;width:auto" onkeydown="if(event.key==='Enter'){addRoomName(this.value);this.value=''}">
@@ -1439,16 +1450,20 @@ async function coverDrive(){try{const docs=await pickFromDrive();if(!docs.length
 function coverClear(){curRep.cover='';saveRepSoon();renderCover()}
 function renderRepLinks(){$('rLinks').innerHTML=(curRep.links||[]).map((l,i)=>`<div class="li"><a class="li-t" href="${esc(l.url)}" target="_blank" rel="noopener">🔗 ${esc(l.label)}</a><span class="li-a"><button class="x" onclick="curRep.links.splice(${i},1);saveRepSoon();renderRepLinks()">✕</button></span></div>`).join('')}
 function addRepLink(){let url=$('lnUrl').value.trim();if(!url)return;if(!/^https?:\/\//i.test(url))url='https://'+url;(curRep.links=curRep.links||[]).push({label:$('lnLabel').value.trim()||url,url});$('lnLabel').value=$('lnUrl').value='';saveRepSoon();renderRepLinks()}
+const openRooms=new Set();
+function togRoom(id){openRooms.has(id)?openRooms.delete(id):openRooms.add(id);renderRooms()}
+function allRooms(open){openRooms.clear();if(open)curRep.rooms.forEach(r=>openRooms.add(r.id));renderRooms()}
 function renderRooms(){
  const used=new Set(curRep.rooms.map(r=>r.name));
  $('roomPick').innerHTML='<option value="">+ เลือกห้องจากรายการ...</option>'+S.rooms.map(n=>`<option value="${esc(n)}">${used.has(n)?'✓ ':''}${esc(n)}</option>`).join('');
  let n=0;const hp=$('hidePass').checked,pr=+curRep.round>1;
  $('reRound').classList.toggle('hidden',!pr);if(pr)$('reRound').innerHTML=`🔁 <b>ตรวจครั้งที่ ${esc(curRep.round)}</b> — กด <b>✓ PASS</b> / <b>✗ NOT PASS</b> ที่แต่ละรายการได้เลย ไม่ต้องเปิดรายการ`;
  $('roomList').innerHTML=curRep.rooms.map((rm,i)=>{
-  const items=rm.defects.map(d=>{n++;if(hp&&d.status==='PASS')return '';return `<div class="defect sortable" onclick="openDefect('${rm.id}','${d.id}')"><span class="drag" onclick="event.stopPropagation()">⠿</span><div>${d.photos[0]?`<img class="dthumb" src="${esc(d.photos[0])}" loading="lazy" alt="">`:'<div class="nophoto">ไม่มีรูป</div>'}</div><div><b>#${n}</b> ${d.photos.length>1?`<small>(${d.photos.length} รูป)</small>`:''}<br>${esc(d.desc)||'<i style="color:#999">แตะเพื่อใส่รายละเอียด</i>'}<div class="row" style="margin-top:4px"><span class="tag ${d.level}">${d.level}</span></div><div class="qk" onclick="event.stopPropagation()"><button class="q ${d.status==='PASS'?'on ok':''}" onclick="qSet('${rm.id}','${d.id}','PASS',this)">✓ PASS</button><button class="q ${d.status!=='PASS'?'on np':''}" onclick="qSet('${rm.id}','${d.id}','NOT PASS',this)">✗ NOT PASS</button></div></div></div>`}).join('');
-  return `<div class="room sortable"><div class="room-h"><span class="drag">⠿</span><b>${esc(rm.name)}</b><small class="muted">${rm.defects.length} รายการ</small><span class="flex1"></span>${S.rooms.includes(rm.name)?'':`<button class="ib" title="เก็บเป็น base" onclick="baseRoom(${i})">⭐</button>`}${rm.defects.length?`<button class="q" style="margin-right:4px" onclick="roomPass(${i})">✓ ผ่านทั้งห้อง</button>`:''}<button class="ib" onclick="mvRoom(${i},-1)" ${i===0?'disabled':''}>▲</button><button class="ib" onclick="mvRoom(${i},1)" ${i===curRep.rooms.length-1?'disabled':''}>▼</button><button class="ib" onclick="renameRoom(${i})">✏️</button><button class="ib x" onclick="rmRoom(${i})">✕</button></div>
-  <div class="dlist" data-room="${rm.id}">${items}</div>${items?'':'<p class="muted">ยังไม่มีรายการ</p>'}
-  <div class="row mt"><button class="btn sm" onclick="openDefect('${rm.id}')">+ เพิ่มรายการ</button><button class="btn sm sec" onclick="bulkDrive('${rm.id}')">🖼️ หลายรูปจาก Drive</button><label class="btn sm sec">📷 หลายรูปจากเครื่อง<input type="file" accept="image/*,.heic,.heif" multiple hidden onchange="bulkLocal(this,'${rm.id}')"></label></div></div>`;
+  const op0=openRooms.has(rm.id);const items=rm.defects.map(d=>{n++;if(!op0||(hp&&d.status==='PASS'))return '';return `<div class="defect sortable" onclick="openDefect('${rm.id}','${d.id}')"><span class="drag" onclick="event.stopPropagation()">⠿</span><div>${d.photos[0]?`<img class="dthumb" src="${esc(d.photos[0])}" loading="lazy" alt="">`:'<div class="nophoto">ไม่มีรูป</div>'}</div><div><b>#${n}</b> ${d.photos.length>1?`<small>(${d.photos.length} รูป)</small>`:''}<br>${esc(d.desc)||'<i style="color:#999">แตะเพื่อใส่รายละเอียด</i>'}<div class="row" style="margin-top:4px"><span class="tag ${d.level}">${d.level}</span></div><div class="qk" onclick="event.stopPropagation()"><button class="q ${d.status==='PASS'?'on ok':''}" onclick="qSet('${rm.id}','${d.id}','PASS',this)">✓ PASS</button><button class="q ${d.status!=='PASS'?'on np':''}" onclick="qSet('${rm.id}','${d.id}','NOT PASS',this)">✗ NOT PASS</button></div></div></div>`}).join('');
+  const op=openRooms.has(rm.id),nps=rm.defects.filter(d=>d.status!=='PASS').length,th=rm.defects.filter(d=>d.photos[0]).slice(0,5);
+  return `<div class="room sortable ${op?'open':'shut'}"><div class="room-h"><span class="drag">⠿</span><span class="rtog" onclick="togRoom('${rm.id}')"><span class="chev">${op?'▾':'▸'}</span><b>${esc(rm.name)}</b><small class="muted">${rm.defects.length} รายการ${rm.defects.length?` · <span style="color:var(--np)">NOT PASS ${nps}</span>`:''}</small></span>${!op&&th.length?`<span class="rthumbs" onclick="togRoom('${rm.id}')">${th.map(d=>`<img src="${esc(d.photos[0])}" loading="lazy" decoding="async" alt="">`).join('')}${rm.defects.length>th.length?`<small>+${rm.defects.length-th.length}</small>`:''}</span>`:''}<span class="flex1"></span>${S.rooms.includes(rm.name)?'':`<button class="ib" title="เก็บเป็น base" onclick="baseRoom(${i})">⭐</button>`}${rm.defects.length?`<button class="q" style="margin-right:4px" onclick="roomPass(${i})">✓ ผ่านทั้งห้อง</button>`:''}<button class="ib" onclick="mvRoom(${i},-1)" ${i===0?'disabled':''}>▲</button><button class="ib" onclick="mvRoom(${i},1)" ${i===curRep.rooms.length-1?'disabled':''}>▼</button><button class="ib" onclick="renameRoom(${i})">✏️</button><button class="ib x" onclick="rmRoom(${i})">✕</button></div>
+  ${op?`<div class="dlist" data-room="${rm.id}">${items}</div>${items?'':'<p class="muted">ยังไม่มีรายการ</p>'}
+  <div class="row mt"><button class="btn sm" onclick="openDefect('${rm.id}')">+ เพิ่มรายการ</button><button class="btn sm sec" onclick="bulkDrive('${rm.id}')">🖼️ หลายรูปจาก Drive</button><label class="btn sm sec">📷 หลายรูปจากเครื่อง<input type="file" accept="image/*,.heic,.heif" multiple hidden onchange="bulkLocal(this,'${rm.id}')"></label><button class="btn sm sec" onclick="togRoom('${rm.id}')">▴ ย่อห้องนี้</button></div>`:''}</div>`;
  }).join('')||'<p class="muted" style="margin-top:12px">ยังไม่มีห้อง — เลือกห้องด้านบนเพื่อเริ่ม</p>';
  makeSortable($('roomList'),(f,t)=>{moveArr(curRep.rooms,f,t);saveRepSoon();renderRooms()});
  if(!hp)document.querySelectorAll('#roomList .dlist').forEach(b=>{const rm=findRoom(b.dataset.room);makeSortable(b,(f,t)=>{moveArr(rm.defects,f,t);saveRepSoon();renderRooms()})});
@@ -1458,7 +1473,7 @@ function repStatsUI(){
  const fl=flatDefs(),p=fl.filter(x=>x.d.status==='PASS').length;
  $('repStats').innerHTML=`<span class="tag INFO">ทั้งหมด ${fl.length}</span><span class="tag MAJOR">MAJOR ${fl.filter(x=>x.d.level==='MAJOR').length}</span><span class="tag MINOR">MINOR ${fl.filter(x=>x.d.level==='MINOR').length}</span><span class="tag PASS">PASS ${p}</span>`;
 }
-function addRoomName(name){name=(name||'').trim();if(!name)return;const nr={id:uid(),name,defects:[]};curRep.rooms.push(nr);lastRoomId=nr.id;saveRepSoon();renderRooms()}
+function addRoomName(name){name=(name||'').trim();if(!name)return;const nr={id:uid(),name,defects:[]};curRep.rooms.push(nr);lastRoomId=nr.id;openRooms.add(nr.id);saveRepSoon();renderRooms()}
 function mvRoom(i,d){moveArr(curRep.rooms,i,i+d<0||i+d>=curRep.rooms.length?i:i+d);saveRepSoon();renderRooms()}
 function renameRoom(i){const v=prompt('ชื่อห้อง/บริเวณ',curRep.rooms[i].name);if(v?.trim()){curRep.rooms[i].name=v.trim();saveRepSoon();renderRooms()}}
 function rmRoom(i){const rm=curRep.rooms[i];if(!confirm(rm.defects.length?`ลบห้อง "${rm.name}" และ ${rm.defects.length} รายการในห้องนี้?`:`ลบห้อง "${rm.name}"?`))return;curRep.rooms.splice(i,1);saveRepSoon();renderRooms()}
@@ -1570,7 +1585,7 @@ function saveDefect(next){
  let obj=edDef;
  if(obj){Object.assign(obj,data);if(target!==edRoom){edRoom.defects.splice(edRoom.defects.indexOf(obj),1);target.defects.push(obj)}}
  else{obj={id:uid(),...data};target.defects.push(obj)}
- saveRepSoon();closeModal('mDefect');renderRooms();
+ openRooms.add(target.id);saveRepSoon();closeModal('mDefect');renderRooms();
  if(next){const flat=flatDefs(),i=flat.findIndex(x=>x.d===obj),n=flat[i+1];if(n)openDefect(n.r.id,n.d.id);else toast('ครบทุกรายการแล้ว ✅')}
 }
 function delDefect(){if(!confirm('ลบรายการนี้?'))return;edRoom.defects.splice(edRoom.defects.indexOf(edDef),1);saveRepSoon();closeModal('mDefect');renderRooms()}
@@ -1578,7 +1593,7 @@ function savePhrase(){const text=$('mDesc').value.trim();if(!text)return toast('
 async function addPhotosLocal(inp){const files=[...inp.files];inp.value='';if(!files.length)return;const st=tmpPhotos.length,ps=await processImages(files,fileItem);if(ps.length){tmpPhotos.push(...ps);mainIdx=st}renderTmp()}
 function addPhotoLink(){const l=prompt('วางลิงก์รูปจาก Google Drive\n(ไฟล์ต้องแชร์แบบ "ทุกคนที่มีลิงก์")');if(!l)return;const id=driveId(l);tmpPhotos.push(id?`https://lh3.googleusercontent.com/d/${id}=w1280`:l.trim());mainIdx=tmpPhotos.length-1;renderTmp()}
 async function addPhotosDrive(){try{const docs=await pickFromDrive();if(!docs.length)return;const st=tmpPhotos.length,ps=await processImages(docs,driveItem);if(ps.length){tmpPhotos.push(...ps);mainIdx=st}renderTmp()}catch(e){toast('⚠️ '+(e.message||e),5000)}}
-function bulkCreate(roomId,photos){const room=findRoom(roomId),made=photos.map(p=>({id:uid(),desc:'',level:'MINOR',status:'NOT PASS',photos:[p]}));room.defects.push(...made);saveRepSoon();renderRooms();toast(`สร้าง ${made.length} รายการแล้ว — ใส่รายละเอียดทีละรูปได้เลย`,4000);openDefect(roomId,made[0].id)}
+function bulkCreate(roomId,photos){openRooms.add(roomId);const room=findRoom(roomId),made=photos.map(p=>({id:uid(),desc:'',level:'MINOR',status:'NOT PASS',photos:[p]}));room.defects.push(...made);saveRepSoon();renderRooms();toast(`สร้าง ${made.length} รายการแล้ว — ใส่รายละเอียดทีละรูปได้เลย`,4000);openDefect(roomId,made[0].id)}
 async function bulkDrive(roomId){try{const docs=await pickFromDrive();if(!docs.length)return;const ps=await processImages(docs,driveItem);if(ps.length)bulkCreate(roomId,ps)}catch(e){toast('⚠️ '+(e.message||e),5000)}}
 async function bulkLocal(inp,roomId){const files=[...inp.files];inp.value='';if(!files.length)return;const ps=await processImages(files,fileItem);if(ps.length)bulkCreate(roomId,ps)}
 
