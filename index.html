@@ -490,6 +490,7 @@ details.card[open] summary::before{content:'▼ '}
    <label class="chk"><input type="checkbox" id="sBookOn" onchange="bookToggle()"> 📲 เปิดรับจองคิวออนไลน์</label>
    <label>Apps Script Web App URL</label><input id="sBookUrl" placeholder="https://script.google.com/macros/s/.../exec">
    <div class="grid"><div><label>เปิดให้จองล่วงหน้า (วัน)</label><input id="sBookDays" type="number" min="1" inputmode="numeric"></div><div><label>รับงานสูงสุดต่อวัน (0 = ไม่จำกัด)</label><input id="sBookMax" type="number" min="0" inputmode="numeric"></div></div>
+   <label>🔐 รหัสเข้าโหมดแอดมิน (แนะนำ 4–8 ตัว · เว้นว่าง = ไม่ต้องใส่รหัส)</label><input id="sAdminPin" type="text" inputmode="numeric" autocomplete="off" placeholder="เช่น 2580" style="max-width:220px" onchange="saveSettings(true);bookPush(true).then(()=>toast('ตั้งรหัสแอดมินแล้ว ✅',3000)).catch(e=>toast('⚠️ '+e.message,5000))">
    <p class="muted"><b>ลิงก์ลูกค้า:</b> เลือกได้เฉพาะช่วงที่ว่าง · <b>ลิงก์แอดมิน:</b> เห็นตารางงานทั้งหมด ล็อคได้ทุกช่วง (ซ้อนได้) ล็อคแบบไม่มีรายละเอียดได้ ใส่ค่าตรวจ/ที่มางานได้ และทำใบนัดให้ลูกค้า — คิวเด้งเข้าแอปพร้อมแจ้งเตือน</p>
    <div class="row mt"><button class="btn sec" onclick="copyScript()">📄 คัดลอกโค้ด Apps Script</button><button class="btn sec" onclick="bookTest()">🔌 ทดสอบการเชื่อมต่อ</button><button class="btn" onclick="copyBookLink()">🔗 ลิงก์จองคิว (ลูกค้า)</button><button class="btn" onclick="copyAdminLink()">👤 ลิงก์แอดมิน (ล็อคคิวให้เรา)</button><button class="btn sec" onclick="resetAdminKey()">♻️ เปลี่ยนลิงก์แอดมิน</button><button class="btn sec" onclick="enableNotif()">🔔 เปิดแจ้งเตือนในเครื่องนี้</button></div>
    <p class="muted" id="bookStat"></p>
@@ -677,7 +678,11 @@ function rows_(){
 }
 function tm_(t){return (String(t||'').match(/\d{1,2}[:.]\d{2}/g)||[]).map(x=>{const a=x.split(/[:.]/);return +a[0]*60+ +a[1]})}
 function range_(slot){const a=tm_(slot);if(!a.length)return null;return [a[0],a[1]>a[0]?a[1]:a[0]+120]}
-function isAdmin_(c,k){return !!(c.adminKey&&k&&String(k)===String(c.adminKey))}
+function keyOk_(c,k){return !!(c.adminKey&&k&&String(k)===String(c.adminKey))}
+function isAdmin_(c,k,pin){return keyOk_(c,k)&&(!c.adminPin||String(pin||'')===String(c.adminPin))}
+// กันเดารหัส: ใส่ผิด 8 ครั้ง ล็อค 15 นาที
+function pinLocked_(){return +(CacheService.getScriptCache().get('pinfail')||0)>=8}
+function pinFail_(){const ch=CacheService.getScriptCache(),n=+(ch.get('pinfail')||0)+1;ch.put('pinfail',String(n),900)}
 function free_(c,date,slot,pend){
   const b=(c.busy||[]).filter(x=>x.d===date);
   pend.filter(r=>r.date===date).forEach(r=>{const g=range_(r.slot);b.push(g?{s:g[0],e:g[1]}:{all:1})});
@@ -690,7 +695,9 @@ function free_(c,date,slot,pend){
 function doGet(e){
   const p=(e&&e.parameter)||{},a=p.a||'info';
   if(a==='info'){
-    const c=cfg_(),adm=isAdmin_(c,p.ak),pend=rows_().filter(r=>r.imported!=='Y').map(r=>adm?{date:r.date,slot:r.slot,t:(r.lockOnly==='Y'?'🔒 ล็อคคิว':(r.project+' '+r.house).trim())+' (รอเข้าแอป)'}:{date:r.date,slot:r.slot});
+    const c=cfg_(),kok=keyOk_(c,p.ak),locked=kok&&c.adminPin&&pinLocked_(),adm=!locked&&isAdmin_(c,p.ak,p.pin);
+    if(kok&&c.adminPin&&!adm){if(p.pin&&!locked)pinFail_();return out_({ok:true,needPin:true,badPin:!!p.pin,locked:!!locked||pinLocked_(),company:c.company||''})}
+    const pend=rows_().filter(r=>r.imported!=='Y').map(r=>adm?{date:r.date,slot:r.slot,t:(r.lockOnly==='Y'?'🔒 ล็อคคิว':(r.project+' '+r.house).trim())+' (รอเข้าแอป)'}:{date:r.date,slot:r.slot});
     const busy=(c.busy||[]).map(b=>{const o=Object.assign({},b);if(!adm)delete o.t;return o});
     return out_({ok:true,admin:adm,open:!!c.open,company:c.company||'',phone:c.phone||'',lineId:c.lineId||'',times:c.times||[],days:adm?Math.max(c.days||60,180):(c.days||60),maxPerDay:c.maxPerDay||0,hours:c.hours||0,prep:c.prep||[],busy,pend});
   }
@@ -714,7 +721,7 @@ function clean_(s,n){return String(s==null?'':s).replace(/[\u0000-\u001f]/g,' ')
 function book_(d){
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
-    const c=cfg_(),adm=isAdmin_(c,d.ak);if(d.ak&&!adm)return out_({ok:false,error:'รหัสแอดมินไม่ถูกต้อง'});
+    const c=cfg_(),adm=!(d.ak&&c.adminPin&&pinLocked_())&&isAdmin_(c,d.ak,d.pin);if(d.ak&&!adm)return out_({ok:false,error:'รหัสแอดมินไม่ถูกต้อง'});
     if(!c.open&&!adm)return out_({ok:false,error:'ขณะนี้ปิดรับจองคิวออนไลน์'});
     const date=clean_(d.date,10),slot=clean_(d.slot,40);
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return out_({ok:false,error:'วันที่ไม่ถูกต้อง'});
@@ -889,7 +896,7 @@ const BASE_ROOMS=['หน้าบ้าน','ที่จอดรถ','โถ�
 const BASE_PHRASES=[['ผนังสีเลอะ สีด่าง ผิวไม่เรียบ มุมเลื้อย มีรอยร้าวผิว','MINOR'],['เก็บงานสีฝ้าเพดาน กันขอบฝ้า-ผนังให้เรียบร้อย','MINOR'],['กระเบื้องบิ่น แก้ไขให้เรียบร้อย','MINOR'],['วงกบเลอะเปื้อน สีด่าง เป็นรอย เก็บงานประกอบวงกบให้เรียบร้อย','MINOR'],['วงกบไม่แนบผนัง','MINOR'],['กระเบื้องโพรง เคาะแล้วมีเสียงกลวง','MAJOR'],['ยาแนวไม่เต็ม ไม่เรียบร้อย','MINOR'],['ประตูปิดไม่สนิท ฝืด ปรับบานให้เรียบร้อย','MINOR'],['หน้าต่างปิดไม่สนิท ซิลิโคนไม่เรียบร้อย','MINOR'],['ปลั๊ก/สวิตช์ติดตั้งไม่แนบผนัง','MINOR'],['ปลั๊กไม่มีสายดิน / ขั้วสลับ','MAJOR'],['มีน้ำรั่วซึม','MAJOR'],['พื้นห้องน้ำน้ำขัง ระบายน้ำไม่ดี','MAJOR'],['สุขภัณฑ์ติดตั้งไม่แน่น ซิลิโคนไม่เรียบร้อย','MINOR'],['รางน้ำ / ท่อระบายน้ำไม่เรียบร้อย','MINOR'],['ทำความสะอาดให้เรียบร้อย','MINOR']];
 const BASE_TIMES=['08:00 - 10:00','10:00 - 12:00','12:00 - 14:00','13:00 - 15:00','14:00 - 16:00','16:00 - 18:00','18:00 - 20:00'];
 const BASE_WEATHER=['แจ่มใส','มีเมฆบางส่วน','มีเมฆมาก','มีเมฆมาก / ครึ้ม','ฝนตกปรอยๆ','ฝนตกหนัก'];
-const DEF_SET={company:'purehomecheck',phone:'',logo:'',showDate:false,showTime:false,showWeather:true,apiKey:'',clientId:'',appId:'',useTasks:false,useCal:false,holCal:false,autoFolder:false,autoBackup:false,cloudSync:false,bookOn:false,bookUrl:'',bookDays:60,bookMax:0,bookKey:'',bookAdminKey:'',lineId:'',slipHours:24,slipPrep:'กุญแจบ้าน หรือนัดเจ้าหน้าที่โครงการ\nเปิดน้ำ เปิดไฟ ให้พร้อมใช้งาน\nแบบบ้าน / ผังห้อง (ถ้ามี)\nผู้ประสานงานอยู่หน้างาน',rootFolderId:'',lastSource:'friend'};
+const DEF_SET={company:'purehomecheck',phone:'',logo:'',showDate:false,showTime:false,showWeather:true,apiKey:'',clientId:'',appId:'',useTasks:false,useCal:false,holCal:false,autoFolder:false,autoBackup:false,cloudSync:false,bookOn:false,bookUrl:'',bookDays:60,bookMax:0,bookKey:'',bookAdminKey:'',adminPin:'',lineId:'',slipHours:24,slipPrep:'กุญแจบ้าน หรือนัดเจ้าหน้าที่โครงการ\nเปิดน้ำ เปิดไฟ ให้พร้อมใช้งาน\nแบบบ้าน / ผังห้อง (ถ้ามี)\nผู้ประสานงานอยู่หน้างาน',rootFolderId:'',lastSource:'friend'};
 function fresh(){return{v:3,account:'',settings:{...DEF_SET},inspectors:[],phrases:BASE_PHRASES.map(([text,level])=>({id:uid(),text,level})),rooms:[...BASE_ROOMS],times:[...BASE_TIMES],weathers:[...BASE_WEATHER],holidays:[],jobs:[],repIndex:[],gTrash:[]}}
 function normalize(s){const f=fresh(),o={...f,...s};o.settings={...DEF_SET,...(s.settings||{})};o.account=s.account||'';['inspectors','phrases','rooms','times','weathers','holidays','jobs','repIndex','gTrash'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=f[k]});return o}
 let S=fresh();
@@ -1539,7 +1546,7 @@ function bookBusy(){
  for(const h of S.holidays)if(h.date>=t)out.push({d:h.date,all:1,hol:1,t:'🔴 '+h.name});
  return out;
 }
-function bookCfg(){const st=S.settings,insp=S.inspectors[0];return{open:true,company:st.company||'',phone:st.phone||insp?.phone||'',lineId:st.lineId||'',times:S.times,days:+st.bookDays||60,maxPerDay:+st.bookMax||0,hours:+st.slipHours||0,prep:String(st.slipPrep||'').split('\n').map(s=>s.trim()).filter(Boolean),busy:bookBusy(),adminKey:adminKey()}}
+function bookCfg(){const st=S.settings,insp=S.inspectors[0];return{open:true,company:st.company||'',phone:st.phone||insp?.phone||'',lineId:st.lineId||'',times:S.times,days:+st.bookDays||60,maxPerDay:+st.bookMax||0,hours:+st.slipHours||0,prep:String(st.slipPrep||'').split('\n').map(s=>s.trim()).filter(Boolean),busy:bookBusy(),adminKey:adminKey(),adminPin:st.adminPin||''}}
 async function bookPost(body){const r=await fetch(S.settings.bookUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const d=await r.json();if(!d.ok)throw new Error(d.error||'error');return d}
 async function bookPush(force){
  if(!bookOn())return;const cfg=bookCfg(),sig=stable(cfg);
@@ -1943,7 +1950,7 @@ function renderPrev(){
 let tmpLogo='';
 function renderLogo(){$('sLogoPrev').innerHTML=tmpLogo?`<img src="${tmpLogo}" alt="">`:'<small>ไม่มีโลโก้</small>'}
 async function pickLogo(inp){const f=inp.files[0];inp.value='';if(!f)return;try{tmpLogo=await resizeBlob(f,f.name,400);renderLogo()}catch(e){toast('⚠️ '+e.message)}}
-const SF={sBookUrl:'bookUrl',sBookDays:'bookDays',sBookMax:'bookMax',sCompany:'company',sPhone:'phone',sLineId:'lineId',sSlipHours:'slipHours',sSlipPrep:'slipPrep',sApiKey:'apiKey',sClientId:'clientId',sAppId:'appId'},SC={sUseTasks:'useTasks',sUseCal:'useCal',sHolCal:'holCal',sAutoFolder:'autoFolder',sAutoBackup:'autoBackup',sCloudSync:'cloudSync',sBookOn:'bookOn'};
+const SF={sAdminPin:'adminPin',sBookUrl:'bookUrl',sBookDays:'bookDays',sBookMax:'bookMax',sCompany:'company',sPhone:'phone',sLineId:'lineId',sSlipHours:'slipHours',sSlipPrep:'slipPrep',sApiKey:'apiKey',sClientId:'clientId',sAppId:'appId'},SC={sUseTasks:'useTasks',sUseCal:'useCal',sHolCal:'holCal',sAutoFolder:'autoFolder',sAutoBackup:'autoBackup',sCloudSync:'cloudSync',sBookOn:'bookOn'};
 function renderSet(){const s=S.settings;setTimeout(()=>{const el=$('bookStat');if(el)el.textContent=bkStat||(s.bookOn?'':'ปิดอยู่')});for(const k in SF)$(k).value=s[SF[k]]||'';for(const k in SC)$(k).checked=!!s[SC[k]];tmpLogo=s.logo||'';renderLogo();renderAcct();setSyncUI();['inspectors','phrases','rooms','times','weathers'].forEach(renderL)}
 function saveSettings(quiet){const s=S.settings,oldId=s.clientId;for(const k in SF)s[SF[k]]=$(k).value.trim();for(const k in SC)s[SC[k]]=$(k).checked;s.logo=tmpLogo;if(oldId!==s.clientId)clearTok();saveMeta();if(quiet!==true)toast('บันทึกการตั้งค่าแล้ว')}
 function renderL(k){
