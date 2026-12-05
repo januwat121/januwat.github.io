@@ -19,6 +19,10 @@
 :root{--ink:#111;--mut:#6b7280;--line:#e5e7eb;--bg:#f6f6f7;--own:#3b82f6;--friend:#a855f7;--r1:#fef9c3;--r2:#dcfce7;--hol:#fdecee;--major:#dc3545;--minor:#f59f00;--ok:#16a34a;--np:#dc3545;--pri:#0b5ed7;--dark:#0b3d91;
  --tl:#7E7E66;--tl-d:#5c5c48;--tl-s:#f0f0e8;--sand:#faf6ef;--rl:#e6ecea;--rtx:#2d3a38;--rmut:#7b8986}
 *{box-sizing:border-box}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,.btn,a,label,input,select,textarea{touch-action:manipulation}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-height:44px;display:block}
+input::-webkit-date-and-time-value{text-align:left}
 body{margin:0;font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .top{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
 .top-h{display:flex;align-items:center;gap:10px;padding:12px 16px 8px;max-width:1000px;margin:auto}
@@ -63,7 +67,7 @@ label{font-size:13px;color:var(--mut);display:block;margin:8px 0 3px}
 .who label{display:flex;align-items:center;gap:12px;border:1px solid #d1d5db;border-radius:12px;padding:12px 14px;margin:0;font-size:15.5px;color:var(--ink);cursor:pointer;line-height:1.35}
 .who label.on{border:2px solid var(--ink)}
 .who input{width:auto;transform:scale(1.5);flex:none;accent-color:var(--own)}
-.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;line-height:1.5}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px;line-height:1.5}
 .target{background:#f3f4f6;border-radius:10px;padding:8px 12px;margin-bottom:8px}
 /* drag */
 .drag{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:#9ca3af;font-size:18px;line-height:1;padding:6px 4px;flex:none}
@@ -174,7 +178,7 @@ details.card[open] summary::before{content:'▼ '}
 .ph button{position:absolute;top:2px;right:2px;border:0;background:#000b;color:#fff;border-radius:50%;width:20px;height:20px;cursor:pointer;font-size:12px;line-height:20px;padding:0}
 .lb{position:fixed;inset:0;background:#000;z-index:300;display:flex;align-items:center;justify-content:center}
 .lb img{max-width:100%;max-height:100%;object-fit:contain}
-.lb .x{position:fixed;top:12px;right:12px;background:#fff3;color:#fff;border:0;border-radius:50%;width:40px;height:40px;font-size:20px;cursor:pointer}
+.lb .x{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;background:#fff3;color:#fff;border:0;border-radius:50%;width:40px;height:40px;font-size:20px;cursor:pointer}
 .toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:30px;z-index:400;max-width:90%;text-align:center}
 /* ---------- มือถือ ---------- */
 @media(max-width:640px){
@@ -296,6 +300,28 @@ details.card[open] summary::before{content:'▼ '}
 .q{font-family:inherit;font-size:12.5px;font-weight:600;border:1px solid #d1d5db;background:#fff;border-radius:16px;padding:4px 11px;cursor:pointer;color:var(--ink)}
 .tabs i{font-style:normal;margin-right:5px}
 .fab{display:none}
+.acts .more{display:none}
+@media screen{#report .rp{zoom:var(--rz,1)}}
+@media(max-width:640px){
+ .acts .s2{display:none}
+ .acts.all .s2{display:inline-block}
+ .acts .more{display:inline-block}
+ .acts .more:before{content:'⋯ เพิ่มเติม'}
+ .acts.all .more:before{content:'▴ ย่อ'}
+ .hm{display:none}
+ .calnav .btn{padding:8px 16px;font-size:18px}
+ .who{gap:8px}
+ .who label{padding:10px;gap:8px;font-size:14.5px}
+ .who input{transform:scale(1.25)}
+ .bk{flex-wrap:wrap}
+ .bk .flex1{flex-basis:100%}
+ .bk-t{font-size:15px}
+ #mSug .sg{font-size:13px;padding:6px 10px 6px 8px}
+ .ph button{width:26px;height:26px;font-size:15px;line-height:26px}
+ .lv{padding:7px 12px;font-size:12.5px}
+}
+@media screen and (max-width:640px){#report .rp{min-width:740px}}
+@media(max-width:420px){.g2{grid-template-columns:1fr}}
 .rtog{display:inline-flex;align-items:baseline;gap:6px;cursor:pointer;user-select:none;padding:4px 2px}
 .nod{color:#b45309;font-weight:600}
 .rtog .chev{font-size:14px;color:#6b7280;width:14px}
@@ -324,12 +350,14 @@ details.card[open] summary::before{content:'▼ '}
  .room.shut .room-h>.q,.room.shut .room-h>.ib{display:none}
  .ib,.li-a button{padding:7px 9px;font-size:19px}
  /* หน้าต่าง defect เต็มจอ */
- #mDefect .sheet,#mJob .sheet{border-radius:0;max-height:none;height:100%;max-width:none}
+ #mDefect .sheet,#mJob .sheet{border-radius:0;max-height:none;height:100%;max-width:none;padding-top:calc(14px + env(safe-area-inset-top))}
+ .sheet{padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
  #mDefect .mfoot,#mJob .mfoot{border-radius:0}
  .mainph img{height:30vh}
  .mainph .empty{padding:22px}
  .ph img{width:64px;height:48px}
  #mDefect .dm{gap:8px}
+ #mDefect .seg button{padding:11px;font-size:15px}
  /* ข้อมูลรายงานพับเก็บได้ */
  .ritog{display:inline-flex}
  .ritog:before{content:'✏️ แก้ไข ▴'}
@@ -437,7 +465,7 @@ details.card[open] summary::before{content:'▼ '}
 
  <!-- ปฏิทิน -->
  <section id="vCal" class="hidden">
-  <div class="calnav"><button class="btn sec" onclick="calMove(-1)">← เดือนก่อน</button><b id="calLbl"></b><button class="btn sec" onclick="calMove(1)">เดือนถัดไป →</button></div>
+  <div class="calnav"><button class="btn sec" onclick="calMove(-1)">←<span class="hm"> เดือนก่อน</span></button><b id="calLbl"></b><button class="btn sec" onclick="calMove(1)"><span class="hm">เดือนถัดไป </span>→</button></div>
   <details class="card">
    <summary><b>+ เพิ่มวันหยุด</b></summary>
    <div class="grid"><div><label>วันที่</label><input type="date" id="hDate"></div><div><label>ชื่อวันหยุด</label><input id="hName" placeholder="เช่น หยุดพักผ่อน"></div></div>
@@ -459,7 +487,7 @@ details.card[open] summary::before{content:'▼ '}
 
  <!-- สรุปรายรับ -->
  <section id="vInc" class="hidden">
-  <div class="calnav"><button class="btn sec" onclick="incMove(-1)">← เดือนก่อน</button><b id="incLbl"></b><button class="btn sec" onclick="incMove(1)">เดือนถัดไป →</button></div>
+  <div class="calnav"><button class="btn sec" onclick="incMove(-1)">←<span class="hm"> เดือนก่อน</span></button><b id="incLbl"></b><button class="btn sec" onclick="incMove(1)"><span class="hm">เดือนถัดไป </span>→</button></div>
   <div id="incBody"></div>
  </section>
 
@@ -796,7 +824,7 @@ function setup(){
  <label class="chk"><input type="checkbox" id="j_locked"> 🔒 ล็อคคิว (จองไว้ ยังไม่ยืนยัน)</label>
  <label class="chk"><input type="checkbox" id="j_paid"> 💰 รับเงินแล้ว</label>
  <label class="chk"><input type="checkbox" id="j_done"> ✓ ตรวจเสร็จแล้ว</label>
- <div class="row mt end"><button class="btn sec" onclick="closeModal('mJob')">ยกเลิก</button><button class="btn" onclick="saveJob()">บันทึก</button></div>
+ <div class="mfoot"><span></span><div class="row"><button class="btn sec" onclick="closeModal('mJob')">ยกเลิก</button><button class="btn" onclick="saveJob()">💾 บันทึก</button></div></div>
 </div></div>
 
 <!-- MOVE MODAL -->
@@ -1022,15 +1050,16 @@ function jobCard(j){
  </div>
  <div class="acts">
   <button onclick="openJobModal('${j.id}')">✏️ แก้ไข</button>
-  <button onclick="openSlip('${j.id}')">🧾 ใบนัดหมาย</button>
-  <button onclick="openMove('${j.id}')">⏩ เลื่อนนัด</button>
-  <button onclick="nextRound('${j.id}')">🔁 นัดตรวจครั้งถัดไป</button>
-  <button onclick="jobFolder('${j.id}')">📁 ${j.driveFolder?'เปิดโฟลเดอร์':'โฟลเดอร์'}</button>
   <button onclick="jobReport('${j.id}')">📄 ${hasRep?'เปิดรายงาน':'สร้างรายงาน'}</button>
-  ${s.useCal?'':`<button onclick="gcalJob('${j.id}')">📅 Calendar</button>`}
-  ${gOn()?`<button onclick="syncOne('${j.id}')">📅 ${needSync(j)?'ส่งเข้า Google':'Google ✓'}</button>`:''}
+  <button onclick="openSlip('${j.id}')">🧾 ใบนัด</button>
   ${map?`<a href="${esc(map)}" target="_blank" rel="noopener">📍 แผนที่</a>`:''}
-  <button class="x" onclick="delJob('${j.id}')">🗑 ลบ</button>
+  <button class="s2" onclick="openMove('${j.id}')">⏩ เลื่อนนัด</button>
+  <button class="s2" onclick="nextRound('${j.id}')">🔁 นัดตรวจครั้งถัดไป</button>
+  <button class="s2" onclick="jobFolder('${j.id}')">📁 ${j.driveFolder?'เปิดโฟลเดอร์':'โฟลเดอร์'}</button>
+  ${s.useCal?'':`<button class="s2" onclick="gcalJob('${j.id}')">📅 Calendar</button>`}
+  ${gOn()?`<button class="s2" onclick="syncOne('${j.id}')">📅 ${needSync(j)?'ส่งเข้า Google':'Google ✓'}</button>`:''}
+  <button class="x s2" onclick="delJob('${j.id}')">🗑 ลบ</button>
+  <button class="more" onclick="this.parentElement.classList.toggle('all')"></button>
  </div></div>`;
 }
 function togJob(id,f){const j=getJob(id);if(f==='done'&&!j.done&&!confirm(`ยืนยันว่าตรวจเสร็จแล้ว?\n\n${j.code?j.code+' ':''}${j.project||''} ${j.house||''}\n${thShort(j.date)} ${j.timeSlot||''}`))return;j[f]=!j[f];if(f==='paid')saveMeta();else autoG(j,true);rerender()}
@@ -1849,7 +1878,7 @@ const CATS=[[/ทดสอบน้ำ|รั่วซึม/,'water'],[/ห้�
 const roomCat=n=>(CATS.find(([re])=>re.test(n||''))||[0,'general'])[1];
 const sugList=cat=>(SUG[cat]||SUG.general).map(t=>t[0]==='!'?[t.slice(1),'MAJOR']:[t,'MINOR']);
 let sugQ='';
-function growDesc(){const el=$('mDesc');if(innerWidth>640){el.style.height='';return}el.style.height='auto';el.style.height=Math.min(el.scrollHeight+2,160)+'px'}
+function growDesc(){const el=$('mDesc');if(innerWidth>640){el.style.height='';return}if(!el.offsetParent){requestAnimationFrame(()=>el.offsetParent&&growDesc());return}el.style.height='auto';el.style.height=Math.max(64,Math.min(el.scrollHeight+2,160))+'px'}
 function renderSug(){
  if(!curRep)return;
  const rm=findRoom($('mRoom').value)||edRoom,cat=roomCat(rm?.name);
@@ -1913,6 +1942,8 @@ async function bulkDrive(roomId){try{const docs=await pickFromDrive();if(!docs.l
 async function bulkLocal(inp,roomId){const files=[...inp.files];inp.value='';if(!files.length)return;const ps=await processImages(files,fileItem);if(ps.length)bulkCreate(roomId,ps)}
 
 /* ===== ตัวอย่างรายงาน / PDF ===== */
+function fitReport(){const w=$('report').clientWidth;if(w)$('report').style.setProperty('--rz',Math.min(1,(w-2)/740).toFixed(3))}
+addEventListener('resize',()=>{if(view==='prev')fitReport()});
 function renderPrev(){
  if(!curRep)return go('book');
  const r=curRep,st=S.settings,insp=S.inspectors.find(i=>i.id===r.inspectorId),flat=flatDefs();
@@ -1943,7 +1974,7 @@ function renderPrev(){
  <div><div class="ln"></div>ผู้ตรวจ<br><b>( ${esc(insp?.name||'..............................')} )</b>${insp?.license?`<br><small>เลขทะเบียน กว. ${esc(insp.license)}</small>`:''}</div>
  <div><div class="ln"></div>ลูกค้า / ผู้รับรายงาน<br><b>( ${esc(r.customer||'..............................')} )</b></div></div>
  <div class="rp-foot">${esc(st.company)} · Home Inspection Report</div></div>`;
- $('report').innerHTML=h;document.title=fileSafe(repTitle(r));
+ $('report').innerHTML=h;document.title=fileSafe(repTitle(r));fitReport();
 }
 
 /* ===== ตั้งค่า ===== */
