@@ -485,6 +485,13 @@ details.card[open] summary::before{content:'▼ '}
   </div>
 
   <div class="card">
+   <h3>🧾 ใบนัดหมายลูกค้า</h3>
+   <div class="grid"><div><label>LINE ID (แสดงท้ายใบนัด)</label><input id="sLineId" placeholder="@yourline"></div><div><label>แจ้งเลื่อนนัดล่วงหน้าอย่างน้อย (ชั่วโมง)</label><input id="sSlipHours" type="number" min="0" inputmode="numeric"></div></div>
+   <label>สิ่งที่ควรเตรียมในวันตรวจ (บรรทัดละ 1 ข้อ)</label><textarea id="sSlipPrep" rows="4"></textarea>
+   <div class="row mt end"><button class="btn" onclick="saveSettings()">บันทึก</button></div>
+  </div>
+
+  <div class="card">
    <h3>Google</h3>
    <div class="li" style="margin-top:0"><span class="li-t" id="gAcct"></span><button class="btn sm sec" id="gAcctBtn" onclick="acctClick()"></button></div>
    <label>API Key</label><input id="sApiKey">
@@ -621,6 +628,14 @@ details.card[open] summary::before{content:'▼ '}
  <div class="row mt"><button class="btn" onclick="openJobModal(null,{date:dayOpen})">+ เพิ่มงานวันนี้</button><button class="btn sec" onclick="openLock(dayOpen)">🔒 ล็อคคิววันนี้</button><button class="btn sec" onclick="addHolidayOn(dayOpen)">+ วันหยุดวันนี้</button></div>
 </div></div>
 
+<!-- SLIP MODAL -->
+<div class="modal hidden noprint" id="mSlip"><div class="sheet">
+ <div class="row between mb"><h3 style="margin:0">🧾 ใบนัดหมายลูกค้า</h3><button class="btn sm sec" onclick="closeModal('mSlip')">✕</button></div>
+ <img id="slipImg" alt="ใบนัดหมาย" style="width:100%;border-radius:12px;border:1px solid var(--line);display:block">
+ <div class="row mt"><button class="btn" id="slipShare" onclick="slipShare()">📤 แชร์ (LINE ฯลฯ)</button><button class="btn sec" onclick="slipSave()">💾 บันทึกรูป</button><button class="btn sec" id="slipCopy" onclick="slipCopy()">📋 คัดลอกรูป</button><button class="btn sec" onclick="openJobModal(slipJob)">✏️ แก้ไขข้อมูล</button></div>
+ <p class="muted">ข้อมูลในใบนัดดึงจากงานในตาราง ถ้าข้อมูลไม่ครบ กด ✏️ แก้ไขข้อมูล แล้วบันทึก ใบนัดจะอัปเดตให้เอง · ตั้ง LINE ID / สิ่งที่ต้องเตรียม ได้ที่ ⚙️ ตั้งค่า</p>
+</div></div>
+
 <!-- JOB MODAL -->
 <div class="modal hidden noprint" id="mJob"><div class="sheet">
  <div class="row between mb"><h3 id="jTitle" style="margin:0">งานตรวจ</h3><button class="btn sm sec" onclick="closeModal('mJob')">✕</button></div>
@@ -633,6 +648,7 @@ details.card[open] summary::before{content:'▼ '}
   <div><label>ผู้ตรวจ</label><select id="j_inspectorId"></select></div>
   <div><label>โครงการ</label><input id="j_project"></div>
   <div><label>บ้านเลขที่</label><input id="j_house"></div>
+  <div><label>ประเภท / พื้นที่</label><input id="j_houseType" placeholder="เช่น ทาวน์โฮม · 120 ตร.ม."></div>
   <div><label>ลูกค้า</label><input id="j_customer"></div>
   <div><label>เบอร์ลูกค้า</label><input id="j_custPhone" type="tel"></div>
   <div><label>ค่าตรวจ (บาท)</label><input id="j_fee" type="number" min="0" inputmode="numeric"></div>
@@ -745,7 +761,7 @@ const BASE_ROOMS=['หน้าบ้าน','ที่จอดรถ','โถ�
 const BASE_PHRASES=[['ผนังสีเลอะ สีด่าง ผิวไม่เรียบ มุมเลื้อย มีรอยร้าวผิว','MINOR'],['เก็บงานสีฝ้าเพดาน กันขอบฝ้า-ผนังให้เรียบร้อย','MINOR'],['กระเบื้องบิ่น แก้ไขให้เรียบร้อย','MINOR'],['วงกบเลอะเปื้อน สีด่าง เป็นรอย เก็บงานประกอบวงกบให้เรียบร้อย','MINOR'],['วงกบไม่แนบผนัง','MINOR'],['กระเบื้องโพรง เคาะแล้วมีเสียงกลวง','MAJOR'],['ยาแนวไม่เต็ม ไม่เรียบร้อย','MINOR'],['ประตูปิดไม่สนิท ฝืด ปรับบานให้เรียบร้อย','MINOR'],['หน้าต่างปิดไม่สนิท ซิลิโคนไม่เรียบร้อย','MINOR'],['ปลั๊ก/สวิตช์ติดตั้งไม่แนบผนัง','MINOR'],['ปลั๊กไม่มีสายดิน / ขั้วสลับ','MAJOR'],['มีน้ำรั่วซึม','MAJOR'],['พื้นห้องน้ำน้ำขัง ระบายน้ำไม่ดี','MAJOR'],['สุขภัณฑ์ติดตั้งไม่แน่น ซิลิโคนไม่เรียบร้อย','MINOR'],['รางน้ำ / ท่อระบายน้ำไม่เรียบร้อย','MINOR'],['ทำความสะอาดให้เรียบร้อย','MINOR']];
 const BASE_TIMES=['08:00 - 10:00','10:00 - 12:00','12:00 - 14:00','13:00 - 15:00','14:00 - 16:00','16:00 - 18:00','18:00 - 20:00'];
 const BASE_WEATHER=['แจ่มใส','มีเมฆบางส่วน','มีเมฆมาก','มีเมฆมาก / ครึ้ม','ฝนตกปรอยๆ','ฝนตกหนัก'];
-const DEF_SET={company:'purehomecheck',phone:'',logo:'',showDate:false,showTime:false,showWeather:true,apiKey:'',clientId:'',appId:'',useTasks:false,useCal:false,holCal:false,autoFolder:false,autoBackup:false,cloudSync:false,rootFolderId:'',lastSource:'friend'};
+const DEF_SET={company:'purehomecheck',phone:'',logo:'',showDate:false,showTime:false,showWeather:true,apiKey:'',clientId:'',appId:'',useTasks:false,useCal:false,holCal:false,autoFolder:false,autoBackup:false,cloudSync:false,lineId:'',slipHours:24,slipPrep:'กุญแจบ้าน หรือนัดเจ้าหน้าที่โครงการ\nเปิดน้ำ เปิดไฟ ให้พร้อมใช้งาน\nแบบบ้าน / ผังห้อง (ถ้ามี)\nผู้ประสานงานอยู่หน้างาน',rootFolderId:'',lastSource:'friend'};
 function fresh(){return{v:3,account:'',settings:{...DEF_SET},inspectors:[],phrases:BASE_PHRASES.map(([text,level])=>({id:uid(),text,level})),rooms:[...BASE_ROOMS],times:[...BASE_TIMES],weathers:[...BASE_WEATHER],holidays:[],jobs:[],repIndex:[],gTrash:[]}}
 function normalize(s){const f=fresh(),o={...f,...s};o.settings={...DEF_SET,...(s.settings||{})};o.account=s.account||'';['inspectors','phrases','rooms','times','weathers','holidays','jobs','repIndex','gTrash'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=f[k]});return o}
 let S=fresh();
@@ -774,7 +790,7 @@ function dropRepSave(id){if(repT&&(!id||repP?.id===id)){clearTimeout(repT);repT=
 function repFromJob(j){return{id:uid(),jobId:j?.id||'',code:j?.code||'',project:j?.project||'',house:j?.house||'',customer:j?.customer||'',round:+j?.round||1,date:j?.date||todayStr(),timeSlot:j?.timeSlot||'',weather:'',inspectorId:j?.inspectorId||S.inspectors[0]?.id||'',driveFolder:j?.driveFolder||'',location:j?.location&&!/^https?:/i.test(j.location)?j.location:'',cover:'',notes:'',links:[],rooms:[],updated:Date.now(),backedAt:0,backupId:''}}
 
 /* ===== งาน ===== */
-const jobBase=()=>({id:uid(),code:'',project:'',house:'',customer:'',custPhone:'',date:'',timeSlot:'',duration:2,round:1,source:'own',fee:0,assistFee:0,paid:false,done:false,locked:false,lockOnly:false,inspectorId:S.inspectors[0]?.id||'',location:'',driveFolder:'',notes:'',reportId:'',taskId:'',calId:'',gDirty:false});
+const jobBase=()=>({id:uid(),code:'',project:'',house:'',houseType:'',customer:'',custPhone:'',date:'',timeSlot:'',duration:2,round:1,source:'own',fee:0,assistFee:0,paid:false,done:false,locked:false,lockOnly:false,inspectorId:S.inspectors[0]?.id||'',location:'',driveFolder:'',notes:'',reportId:'',taskId:'',calId:'',gDirty:false});
 const getJob=id=>S.jobs.find(j=>j.id===id);
 const realJobs=()=>S.jobs.filter(j=>!j.lockOnly);
 
@@ -850,6 +866,7 @@ function lockCard(j){
   <button onclick="fillLock('${j.id}')">📋 แปะข้อความ LINE</button>
   <button onclick="openJobModal('${j.id}',{locked:false})">✏️ กรอกรายละเอียด</button>
   <button onclick="openMove('${j.id}')">⏩ เลื่อน</button>
+  <button onclick="openSlip('${j.id}')">🧾 ใบนัด</button>
   ${gOn()&&needSync(j)?`<button onclick="syncOne('${j.id}')">📅 ส่งเข้า Google</button>`:''}
   <button class="x" onclick="cancelLock('${j.id}')">✕ ยกเลิกคิว</button>
  </div></div>`;
@@ -870,6 +887,7 @@ function jobCard(j){
  </div>
  <div class="acts">
   <button onclick="openJobModal('${j.id}')">✏️ แก้ไข</button>
+  <button onclick="openSlip('${j.id}')">🧾 ใบนัดหมาย</button>
   <button onclick="openMove('${j.id}')">⏩ เลื่อนนัด</button>
   <button onclick="nextRound('${j.id}')">🔁 นัดตรวจครั้งถัดไป</button>
   <button onclick="jobFolder('${j.id}')">📁 ${j.driveFolder?'เปิดโฟลเดอร์':'โฟลเดอร์'}</button>
@@ -918,6 +936,8 @@ function parseRawText(text){
  const take=(re,fn)=>{const g=new RegExp(re.source,re.flags.includes('g')?re.flags:re.flags+'g');for(let i=0;i<L.length;i++){for(const m of L[i].matchAll(g)){const r=fn(m);if(r===false)continue;L[i]=(L[i].slice(0,m.index)+(typeof r==='string'?r:' ')+L[i].slice(m.index+m[0].length)).replace(/\s+/g,' ').trim();return true}}return false};
  // ลิงก์
  for(let i=0;i<L.length;i++)L[i]=L[i].replace(/https?:\/\/\S+/g,u=>{if(/maps|goo\.gl/i.test(u)&&!o.location)o.location=u;else if(/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders/.test(u)&&!o.driveFolder)o.driveFolder=u;else notes.push(u);return ' '}).trim();
+ // พื้นที่ (ตร.ม.)
+ take(/([\d.,]+)\s*(?:ตร\.?\s?ม\.?|ตารางเมตร|sq\.?\s?m)/i,m=>{o.houseType=`${m[1]} ตร.ม.`});
  // เบอร์โทร
  take(/(^|[^\d])(0\d{1,2}[- ]?\d{3}[- ]?\d{3,4})(?!\d)/,m=>{o.custPhone=m[2].replace(/\D/g,'');return m[1]+' '});
  // ครั้งที่ / แพ็กเกจ (ต้องมาก่อนบ้านเลขที่ ไม่งั้น "ตรวจบ้าน 2 ครั้ง" จะกลายเป็นบ้านเลขที่ 2)
@@ -978,7 +998,7 @@ function saveLock(){
 function cancelLock(id){const j=getJob(id);if(!confirm(`ยกเลิกคิว ${thShort(j.date)} ${j.timeSlot||'ทั้งวัน'} ?`))return;trashG(j);S.jobs=S.jobs.filter(x=>x!==j);saveMeta();rerender();if(tokOk()&&S.gTrash.length)flushTrash().catch(()=>{});toast('ยกเลิกคิวแล้ว')}
 
 /* ----- Job modal ----- */
-const JF=['date','timeSlot','duration','round','code','source','inspectorId','project','house','customer','custPhone','location','fee','assistFee','driveFolder','notes','locked','paid','done'];
+const JF=['date','timeSlot','duration','round','code','source','inspectorId','project','house','houseType','customer','custPhone','location','fee','assistFee','driveFolder','notes','locked','paid','done'];
 let edJobId=null;
 function openJobModal(id,preset){
  edJobId=id||null;fillDatalists();
@@ -996,10 +1016,11 @@ function saveJob(){
  let j;if(edJobId){j=getJob(edJobId);if(!j)return toast('ไม่พบงานนี้แล้ว (อาจถูกลบจากอีกเครื่อง)');Object.assign(j,d);j.lockOnly=false}else{j={...jobBase(),...d};S.jobs.push(j)}
  if(!j.code&&j.date)j.code=autoCode(j);
  closeModal('mJob');autoG(j,true);
+ if(!$('mSlip').classList.contains('hidden')&&slipJob===j.id)openSlip(j.id);
  if(view==='add'){addTarget=null;$('rawText').value='';jobFil='active';go('jobs')}else rerender();
  toast('บันทึกงานแล้ว ✅');
 }
-function nextRound(id){const j=getJob(id);openJobModal(null,{project:j.project,house:j.house,customer:j.customer,custPhone:j.custPhone,source:j.source,fee:j.fee,assistFee:j.assistFee,inspectorId:j.inspectorId,location:j.location,driveFolder:j.driveFolder,timeSlot:'',round:(+j.round||1)+1})}
+function nextRound(id){const j=getJob(id);openJobModal(null,{project:j.project,house:j.house,houseType:j.houseType||'',customer:j.customer,custPhone:j.custPhone,source:j.source,fee:j.fee,assistFee:j.assistFee,inspectorId:j.inspectorId,location:j.location,driveFolder:j.driveFolder,timeSlot:'',round:(+j.round||1)+1})}
 let mvId=null;
 function openMove(id){mvId=id;fillDatalists();const j=getJob(id);$('mvInfo').textContent=`${j.lockOnly?'🔒 คิวที่ล็อคไว้':`${j.code} ${j.project} ${j.house}`} — เดิม: ${thShort(j.date)} ${j.timeSlot||''}`;$('mvDate').value=j.date||'';$('mvTime').value=j.timeSlot||'';openModal('mMove')}
 function saveMove(){const j=getJob(mvId),nd=$('mvDate').value;if(!j)return closeModal('mMove');if(!nd)return toast('เลือกวันที่ใหม่');j.date=nd;j.timeSlot=$('mvTime').value.trim();closeModal('mMove');autoG(j,true);rerender();toast(S.settings.useCal?'เลื่อนนัดแล้ว':'เลื่อนนัดแล้ว — ถ้าเคยลง Google Calendar ไว้ อย่าลืมแก้ที่นั่นด้วย',4000)}
@@ -1017,6 +1038,79 @@ function gcalJob(id){
  const r=jobRange(j),f=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),dates=r?f(r[0])+'/'+f(r[1]):j.date.replace(/-/g,'')+'/'+nextDay(j.date).replace(/-/g,'');
  window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(jobTitle(j))+'&dates='+dates+'&details='+encodeURIComponent(jobDetails(j))+'&location='+encodeURIComponent(j.location||'')+'&ctz=Asia/Bangkok','_blank');
 }
+
+/* ===== ใบนัดหมายลูกค้า (สร้างเป็นรูป PNG) ===== */
+let slipJob=null,slipBlob=null,slipUrl='';
+const slipName=j=>fileSafe(`ใบนัด ${j.code||''} ${j.project||''} ${j.house||''}`.replace(/\s+/g,' ').trim())+'.png';
+async function makeSlip(j){
+ const st=S.settings,insp=S.inspectors.find(x=>x.id===j.inspectorId),ph=st.phone||insp?.phone||'';
+ try{await Promise.all(['600 24px Prompt','700 14px Sarabun','600 14px Sarabun','400 14px Sarabun'].map(f=>document.fonts.load(f)))}catch{}
+ const W=540,K=2,c=document.createElement('canvas');c.width=W*K;c.height=1600*K;const x=c.getContext('2d');x.scale(K,K);
+ const F=(w,sz,fam='Sarabun')=>`${w} ${sz}px '${fam}','Sarabun',sans-serif`;
+ const seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter('th',{granularity:'word'}):null;
+ const wrap=(t,mw)=>{const parts=seg?[...seg.segment(String(t))].map(s=>s.segment):[...String(t)],out=[];let cur='';for(const p of parts){if(cur&&x.measureText(cur+p).width>mw){out.push(cur.trimEnd());cur=p.trimStart()}else cur+=p}if(cur)out.push(cur);return out.length?out:['']};
+ const rr=(X,Y,w,h,r,fill)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();x.fillStyle=fill;x.fill()};
+ const fit=(t,mw,sz,w,fam)=>{let s=sz;do{x.font=F(w,s,fam)}while(x.measureText(t).width>mw&&--s>9);};
+ // ข้อมูล
+ const st0=startTime(j.timeSlot),en0=endTime(j.timeSlot);
+ const dateTxt=j.date?new Date(j.date+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'ยังไม่ระบุ';
+ const dayTxt=j.date?new Date(j.date+'T00:00:00').toLocaleDateString('th-TH',{weekday:'long'}):'';
+ const timeTxt=st0?(en0?`${st0}–${en0} น.`:`${st0} น.`):(j.lockOnly||!j.timeSlot?'ทั้งวัน':j.timeSlot);
+ let dur=+j.duration||2;if(st0&&en0){const [a,b]=[st0,en0].map(t=>+t.slice(0,2)+ +t.slice(3)/60);if(b>a)dur=Math.round((b-a)*10)/10}
+ const durTxt=`${dur} ชั่วโมง`;
+ const locTxt=j.location&&!/^https?:/i.test(j.location)?j.location:'';
+ x.fillStyle='#eef2f6';x.fillRect(0,0,W,1600);x.textBaseline='alphabetic';
+ // หัว
+ rr(24,24,492,96,16,'#10293a');
+ x.strokeStyle='#FFC73C';x.lineWidth=2.4;x.lineJoin='round';x.lineCap='round';x.beginPath();x.moveTo(45,67);x.lineTo(60,54);x.lineTo(75,67);x.moveTo(49,64);x.lineTo(49,82);x.lineTo(71,82);x.lineTo(71,64);x.moveTo(56,82);x.lineTo(56,72);x.lineTo(64,72);x.lineTo(64,82);x.stroke();
+ x.fillStyle='#c9d5e2';fit(st.company||'',260,12,400);x.fillText(st.company||'',88,56);
+ x.fillStyle='#fff';fit('ใบนัดหมายตรวจบ้าน',270,25,600,'Prompt');x.fillText('ใบนัดหมายตรวจบ้าน',88,92);
+ x.textAlign='right';x.fillStyle='#c9d5e2';x.font=F(400,11.5);x.fillText('เลขที่นัดหมาย',494,54);
+ x.fillStyle='#FFC73C';fit(j.code||'-',130,17,700);x.fillText(j.code||'-',494,78);
+ if(j.locked||j.lockOnly){x.font=F(700,11);const t='🔒 ล็อคคิวแล้ว',tw=x.measureText(t).width;rr(494-tw-18,88,tw+18,22,11,'#FFC73C');x.fillStyle='#10293a';x.fillText(t,485,103)}
+ x.textAlign='left';
+ // แถบวันเวลา
+ rr(24,134,492,92,16,'#FFC73C');
+ [[46,'📅 วันที่นัด',dateTxt,dayTxt],[206,'🕒 เวลา',timeTxt,''],[366,'⏳ ใช้เวลาตรวจประมาณ',durTxt,'']].forEach(([cx,l,v,sub])=>{x.fillStyle='#4a3d14';fit(l,146,12,400);x.fillText(l,cx,160);x.fillStyle='#10293a';fit(v,146,20,700);x.fillText(v,cx,190);if(sub){x.fillStyle='#4a3d14';x.font=F(600,11.5);x.fillText(sub,cx,210)}});
+ // การ์ดข้อมูล
+ const rows=[['ชื่อลูกค้า',j.customer],['เบอร์โทร',j.custPhone],['โครงการ',j.project],['บ้านเลขที่ / แปลง',j.house],...(j.houseType?[['ประเภท / พื้นที่',j.houseType]]:[]),...(locTxt?[['สถานที่',locTxt]]:[]),['วิศวกรผู้ตรวจ',insp?`${insp.name}${insp.phone?' · โทร '+insp.phone:''}`:'']];
+ x.font=F(700,13.5);const R=rows.map(([l,v])=>{const ls=wrap(v||'-',300);return{l,ls,h:Math.max(32,ls.length*19+13)}});
+ const cy=240,ch=50+R.reduce((s,r)=>s+r.h,0)+10;rr(24,cy,492,ch,16,'#fff');
+ x.fillStyle='#10293a';x.font=F(700,15);x.fillText('ข้อมูลลูกค้าและสถานที่',46,cy+32);
+ let ry=cy+44;R.forEach((r,i)=>{x.fillStyle='#6b7280';x.font=F(400,13);x.fillText(r.l,46,ry+21);x.fillStyle='#111827';x.font=F(700,13.5);r.ls.forEach((t,k)=>x.fillText(t,190,ry+21+k*19));if(i<R.length-1){x.fillStyle='#edf0f3';x.fillRect(46,ry+r.h-0.5,448,1)}ry+=r.h});
+ let y=cy+ch+34;
+ // สิ่งที่ต้องเตรียม
+ const prep=String(st.slipPrep||'').split('\n').map(s=>s.trim()).filter(Boolean);
+ if(prep.length){
+  x.fillStyle='#10293a';x.font=F(700,15);x.fillText('สิ่งที่ควรเตรียมในวันตรวจ',30,y);y+=16;
+  x.font=F(400,13);
+  for(let i=0;i<prep.length;i+=2){
+   const pair=prep.slice(i,i+2).map(t=>wrap(t,205)),h=Math.max(...pair.map(p=>p.length))*19+10;
+   pair.forEach((ls,k)=>{const cx=k?290:30;x.strokeStyle='#2f7a4a';x.lineWidth=1.6;x.beginPath();x.arc(cx+8,y+12,7,0,Math.PI*2);x.stroke();x.beginPath();x.moveTo(cx+4.5,y+12);x.lineTo(cx+7.2,y+14.6);x.lineTo(cx+11.8,y+9.6);x.stroke();x.fillStyle='#374151';x.font=F(400,13);ls.forEach((t,m)=>x.fillText(t,cx+22,y+17+m*19))});
+   y+=h;
+  }
+  y+=8;
+ }
+ // ท้าย
+ y+=18;x.strokeStyle='#c3cad3';x.lineWidth=1;x.setLineDash([4,4]);x.beginPath();x.moveTo(24,y);x.lineTo(516,y);x.stroke();x.setLineDash([]);y+=26;
+ const hrs=+st.slipHours||0,left=hrs?`หากต้องการเลื่อนนัด กรุณาแจ้งล่วงหน้าอย่างน้อย ${hrs} ชั่วโมง`:'',right=[st.lineId?`LINE: ${st.lineId}`:'',ph?`โทร ${ph}`:''].filter(Boolean).join(' · ');
+ x.font=F(400,11.5);const lw=x.measureText(left).width;x.font=F(700,12.5);const rw=x.measureText(right).width;
+ x.fillStyle='#6b7280';x.font=F(400,11.5);x.fillText(left,24,y);
+ if(right){if(lw+rw+16>492&&left)y+=20;x.textAlign='right';x.fillStyle='#10293a';x.font=F(700,12.5);x.fillText(right,516,y);x.textAlign='left'}
+ const H=Math.ceil(y+26),o=document.createElement('canvas');o.width=W*K;o.height=H*K;o.getContext('2d').drawImage(c,0,0);
+ return new Promise(r=>o.toBlob(r,'image/png'));
+}
+async function openSlip(id){
+ const j=getJob(id);if(!j)return;slipJob=id;toast('กำลังสร้างใบนัด...',0);
+ slipBlob=await makeSlip(j);if(slipUrl)URL.revokeObjectURL(slipUrl);slipUrl=URL.createObjectURL(slipBlob);$('slipImg').src=slipUrl;
+ const f=new File([slipBlob],slipName(j),{type:'image/png'});
+ $('slipShare').classList.toggle('hidden',!(navigator.canShare&&navigator.canShare({files:[f]})));
+ $('slipCopy').classList.toggle('hidden',!(window.ClipboardItem&&navigator.clipboard?.write));
+ openModal('mSlip');$('toast').classList.add('hidden');
+}
+async function slipShare(){const j=getJob(slipJob);try{await navigator.share({files:[new File([slipBlob],slipName(j),{type:'image/png'})],title:'ใบนัดหมายตรวจบ้าน'})}catch(e){if(e.name!=='AbortError')toast('แชร์ไม่สำเร็จ — ใช้ "บันทึกรูป" แทน',4000)}}
+function slipSave(){dlBlob(slipName(getJob(slipJob)),slipBlob);toast('บันทึกรูปแล้ว ✅ (บน iPhone: กดค้างที่รูปแล้วเลือก "บันทึกไปยังรูปภาพ" ได้)',4500)}
+async function slipCopy(){try{await navigator.clipboard.write([new ClipboardItem({'image/png':slipBlob})]);toast('คัดลอกรูปแล้ว ✅ ไปวางในแชท LINE ได้เลย',4000)}catch{toast('คัดลอกไม่สำเร็จ — ใช้ "บันทึกรูป" แทน',4000)}}
 
 /* ===== Google: Login ===== */
 const SC_DRIVE='https://www.googleapis.com/auth/drive.file',SC_EMAIL='https://www.googleapis.com/auth/userinfo.email',SC_TASKS='https://www.googleapis.com/auth/tasks',SC_CAL='https://www.googleapis.com/auth/calendar.events',SC_APPDATA='https://www.googleapis.com/auth/drive.appdata';
@@ -1636,7 +1730,7 @@ function renderPrev(){
 let tmpLogo='';
 function renderLogo(){$('sLogoPrev').innerHTML=tmpLogo?`<img src="${tmpLogo}" alt="">`:'<small>ไม่มีโลโก้</small>'}
 async function pickLogo(inp){const f=inp.files[0];inp.value='';if(!f)return;try{tmpLogo=await resizeBlob(f,f.name,400);renderLogo()}catch(e){toast('⚠️ '+e.message)}}
-const SF={sCompany:'company',sPhone:'phone',sApiKey:'apiKey',sClientId:'clientId',sAppId:'appId'},SC={sUseTasks:'useTasks',sUseCal:'useCal',sHolCal:'holCal',sAutoFolder:'autoFolder',sAutoBackup:'autoBackup',sCloudSync:'cloudSync'};
+const SF={sCompany:'company',sPhone:'phone',sLineId:'lineId',sSlipHours:'slipHours',sSlipPrep:'slipPrep',sApiKey:'apiKey',sClientId:'clientId',sAppId:'appId'},SC={sUseTasks:'useTasks',sUseCal:'useCal',sHolCal:'holCal',sAutoFolder:'autoFolder',sAutoBackup:'autoBackup',sCloudSync:'cloudSync'};
 function renderSet(){const s=S.settings;for(const k in SF)$(k).value=s[SF[k]]||'';for(const k in SC)$(k).checked=!!s[SC[k]];tmpLogo=s.logo||'';renderLogo();renderAcct();setSyncUI();['inspectors','phrases','rooms','times','weathers'].forEach(renderL)}
 function saveSettings(quiet){const s=S.settings,oldId=s.clientId;for(const k in SF)s[SF[k]]=$(k).value.trim();for(const k in SC)s[SC[k]]=$(k).checked;s.logo=tmpLogo;if(oldId!==s.clientId)clearTok();saveMeta();if(quiet!==true)toast('บันทึกการตั้งค่าแล้ว')}
 function renderL(k){
