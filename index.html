@@ -611,7 +611,7 @@ details.card[open] summary::before{content:'▼ '}
    <label style="margin-top:0">ห้อง / บริเวณ</label><select id="mRoom"></select>
    <label>รายละเอียด (DESCRIPTION OF DEFECT AND COMMENT)</label>
    <select id="mPhrase"></select>
-   <textarea id="mDesc" rows="3" style="margin-top:6px"></textarea>
+   <textarea id="mDesc" rows="2" style="margin-top:6px;height:auto;min-height:0;resize:vertical;line-height:1.45;padding:6px 10px"></textarea>
    <div class="row" style="margin-top:4px"><button class="btn sm sec" onclick="savePhrase()">⭐ เก็บเป็นวลีที่ใช้บ่อย</button></div>
    <div class="sugbox"><div class="row between"><b id="mSugT" style="font-size:14px"></b><input id="mSugQ" placeholder="🔍 ค้นหา" style="width:150px;padding:5px 10px" oninput="sugQ=this.value;renderSug()"></div><div id="mSug" class="sugl" onclick="const b=event.target.closest('.sg');if(b)pickSug(b)"></div><small class="muted">แตะเพื่อเพิ่มลงรายละเอียด แตะอีกครั้งเพื่อเอาออก (เลือกได้หลายข้อ) · ⭐ = วลีที่คุณเก็บไว้สำหรับห้องประเภทนี้</small></div>
    <label>ระดับ</label>
