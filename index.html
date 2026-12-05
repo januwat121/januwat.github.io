@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
 <title>Home Inspection – Defect Report</title>
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
@@ -249,12 +249,41 @@ details.card[open] summary::before{content:'▼ '}
 .rp-sign b{color:var(--rtx)}
 .rp-sign .ln{border-bottom:1px solid #c5d2ce;height:16mm;margin-bottom:6px}
 .rp-foot{text-align:center;color:#a3aeab;font-size:11px;margin-top:8mm}
+/* หน้าแรก: รูปปก + หัวเรื่อง + ตารางข้อมูล + สรุป */
+.rp.v2{padding:22px 0}
+.rp.v2>*{margin-left:22px;margin-right:22px}
+.rp-cover{position:relative;height:92mm;background:#dfe6e3;overflow:hidden;border-radius:12px 12px 0 0}
+.rp-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.rp-cover:after{content:'';position:absolute;left:0;right:0;bottom:0;height:15mm;background:linear-gradient(180deg,rgba(47,66,102,0),rgba(47,66,102,.9))}
+.rp-cover.none{height:12mm;background:linear-gradient(135deg,#2f4266,#4c6390)}.rp-cover.none:after{display:none}
+.rp-hero{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:16px 0 14px}
+.rp-kicker{font-size:11.5px;font-weight:700;letter-spacing:1.4px;color:#6b6f78}
+.rp-h1{font-family:'Prompt','Sarabun',sans-serif;font-size:22px;font-weight:600;line-height:1.5;color:#1c2330;margin-top:4px}
+.rp-hero .rp-logo{height:48px;max-width:120px;object-fit:contain;flex:none}
+.rp-kv{border:1px solid #e4e1d8;border-radius:12px;overflow:hidden;margin-bottom:14px}
+.rp-kv .kr{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #ece9e1}
+.rp-kv .kr:first-child{border-top:0}
+.rp-kv .kr.full{grid-template-columns:1fr}
+.rp-kv .kc{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 14px;min-width:0}
+.rp-kv .kc+.kc{border-left:1px solid #ece9e1}
+.rp-kv .kc span{color:#5b6270;font-size:13px;white-space:nowrap}
+.rp-kv .kc b{font-size:13.5px;font-weight:700;color:#1c2330;text-align:right;overflow-wrap:anywhere}
+.rp-sum6{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:14px}
+.rp-sum6 .t{border:1px solid #e4e1d8;border-radius:12px;padding:10px 4px 8px;text-align:center;background:#fff}
+.rp-sum6 .t b{display:block;font-family:'Prompt','Sarabun',sans-serif;font-size:22px;font-weight:600;line-height:1.3;color:#1c2330}
+.rp-sum6 .t span{font-size:10.5px;color:#5b6270}
+.rp-sum6 .ok b{color:#3b7d52}.rp-sum6 .np b{color:#b23a2e}.rp-sum6 .un b{color:#b98a1c}.rp-sum6 .mj b{color:#a3222b}.rp-sum6 .mn b{color:#a5741f}
+.cover-prev{width:160px;height:90px;border:1px dashed #ccd;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#999;font-size:12px;text-align:center}
+.cover-prev img{width:100%;height:100%;object-fit:cover}
 @media print{
  @page{size:A4;margin:0}
  body{background:#fff}
  .noprint{display:none!important}
  main{padding:0;max-width:none}
  #report{overflow:visible}
+ .rp.v2{padding:10mm 0 0}
+ .rp.v2>*{margin-left:10mm;margin-right:10mm}
+ .rp.v2 .rp-tbl{break-before:page;page-break-before:always}
  .rp{max-width:none;min-width:0;margin:0;padding:10mm 10mm 0;border-radius:0;border:0}
  .rp-tbl thead{display:table-header-group}.rp-tbl tfoot{display:table-footer-group}
  .rp-tbl .sp{display:table-row}
@@ -369,10 +398,6 @@ details.card[open] summary::before{content:'▼ '}
    <div class="grid"><div><label>ชื่อบริษัท</label><input id="sCompany"></div><div><label>เบอร์ติดต่อ</label><input id="sPhone" type="tel"></div></div>
    <label>โลโก้</label>
    <div class="row"><div class="logo-prev" id="sLogoPrev"></div><label class="btn sm sec">เลือกรูป<input type="file" accept="image/*,.heic,.heif" hidden onchange="pickLogo(this)"></label><button class="btn sm sec" onclick="tmpLogo='';renderLogo()">ลบโลโก้</button></div>
-   <label style="margin-top:14px">แสดงในรายงาน</label>
-   <label class="chk"><input type="checkbox" id="sShowDate"> วันที่ตรวจ</label>
-   <label class="chk"><input type="checkbox" id="sShowTime"> เวลาตรวจ</label>
-   <label class="chk"><input type="checkbox" id="sShowWeather"> สภาพอากาศ</label>
    <div class="row mt end"><button class="btn" onclick="saveSettings()">บันทึก</button></div>
   </div>
 
@@ -460,9 +485,12 @@ details.card[open] summary::before{content:'▼ '}
     <div><label>วันที่ตรวจ</label><input data-r="date" type="date"></div>
     <div><label>เวลาตรวจ</label><input data-r="timeSlot" list="dlTimes"></div>
     <div><label>สภาพอากาศ</label><input data-r="weather" list="dlWeather"></div>
+    <div><label>สถานที่ตั้ง</label><input data-r="location" placeholder="เช่น คลองสอง คลองหลวง ปทุมธานี"></div>
    </div>
    <label>ลิงก์โฟลเดอร์รูปใน Google Drive (เวลาเลือกรูปจะเปิดที่โฟลเดอร์นี้)</label><input data-r="driveFolder" placeholder="https://drive.google.com/drive/folders/...">
    <label>หมายเหตุ</label><textarea data-r="notes" rows="2"></textarea>
+   <label>🖼️ รูปปกหน้าแรกรายงาน (เช่น รูปหน้าบ้าน)</label>
+   <div class="row"><div class="cover-prev" id="rCover"></div><label class="btn sm sec">📷 จากเครื่อง<input type="file" accept="image/*,.heic,.heif" hidden onchange="coverLocal(this)"></label><button class="btn sm sec" onclick="coverDrive()">📁 Google Drive</button><button class="btn sm sec" onclick="coverClear()">ลบรูปปก</button></div>
    <label>🔗 ลิงก์แนบ</label>
    <div id="rLinks"></div>
    <div class="row" style="margin-top:6px">
@@ -652,7 +680,7 @@ async function putRep(r){r.updated=Date.now();await DB.set('rep:'+r.id,r);const 
 function saveRepSoon(){if(!curRep)return;repP=curRep;clearTimeout(repT);repT=setTimeout(()=>{repT=null;putRep(repP).catch(e=>toast('⚠️ บันทึกไม่สำเร็จ: '+e.message,5000))},400)}
 function flushRep(){if(repT){clearTimeout(repT);repT=null;return putRep(repP)}}
 function dropRepSave(id){if(repT&&(!id||repP?.id===id)){clearTimeout(repT);repT=null}}
-function repFromJob(j){return{id:uid(),jobId:j?.id||'',code:j?.code||'',project:j?.project||'',house:j?.house||'',customer:j?.customer||'',round:+j?.round||1,date:j?.date||todayStr(),timeSlot:j?.timeSlot||'',weather:'',inspectorId:j?.inspectorId||S.inspectors[0]?.id||'',driveFolder:j?.driveFolder||'',notes:'',links:[],rooms:[],updated:Date.now(),backedAt:0,backupId:''}}
+function repFromJob(j){return{id:uid(),jobId:j?.id||'',code:j?.code||'',project:j?.project||'',house:j?.house||'',customer:j?.customer||'',round:+j?.round||1,date:j?.date||todayStr(),timeSlot:j?.timeSlot||'',weather:'',inspectorId:j?.inspectorId||S.inspectors[0]?.id||'',driveFolder:j?.driveFolder||'',location:j?.location&&!/^https?:/i.test(j.location)?j.location:'',cover:'',notes:'',links:[],rooms:[],updated:Date.now(),backedAt:0,backupId:''}}
 
 /* ===== งาน ===== */
 const jobBase=()=>({id:uid(),code:'',project:'',house:'',customer:'',custPhone:'',date:'',timeSlot:'',duration:2,round:1,source:'own',fee:0,assistFee:0,paid:false,done:false,locked:false,lockOnly:false,inspectorId:S.inspectors[0]?.id||'',location:'',driveFolder:'',notes:'',reportId:'',taskId:'',calId:'',gDirty:false});
@@ -1284,8 +1312,12 @@ function renderRep(){
  document.querySelectorAll('[data-r]').forEach(el=>el.value=curRep[el.dataset.r]??'');
  const j=getJob(curRep.jobId);
  $('repLink').textContent=j?`🔗 เชื่อมกับงาน ${j.code||''} ${thShort(j.date)}`:'ไม่ได้เชื่อมกับงานในตาราง';
- renderRepLinks();renderRooms();
+ renderRepLinks();renderCover();renderRooms();
 }
+function renderCover(){$('rCover').innerHTML=curRep.cover?`<img src="${esc(curRep.cover)}" alt="">`:'ยังไม่ได้เลือก<br>(ใช้รูปแรกของรายการแทน)'}
+async function coverLocal(inp){const f=inp.files[0];inp.value='';if(!f)return;try{toast('กำลังเตรียมรูป...',0);curRep.cover=await resizeBlob(f,f.name,1600);saveRepSoon();renderCover();toast('ตั้งรูปปกแล้ว ✅')}catch(e){toast('⚠️ '+e.message,5000)}}
+async function coverDrive(){try{const docs=await pickFromDrive();if(!docs.length)return;toast('กำลังเตรียมรูป...',0);const{blob,name}=await driveItem(docs[0]);curRep.cover=await resizeBlob(blob,name,1600);saveRepSoon();renderCover();toast('ตั้งรูปปกแล้ว ✅')}catch(e){toast('⚠️ '+(e.message||e),5000)}}
+function coverClear(){curRep.cover='';saveRepSoon();renderCover()}
 function renderRepLinks(){$('rLinks').innerHTML=(curRep.links||[]).map((l,i)=>`<div class="li"><a class="li-t" href="${esc(l.url)}" target="_blank" rel="noopener">🔗 ${esc(l.label)}</a><span class="li-a"><button class="x" onclick="curRep.links.splice(${i},1);saveRepSoon();renderRepLinks()">✕</button></span></div>`).join('')}
 function addRepLink(){let url=$('lnUrl').value.trim();if(!url)return;if(!/^https?:\/\//i.test(url))url='https://'+url;(curRep.links=curRep.links||[]).push({label:$('lnLabel').value.trim()||url,url});$('lnLabel').value=$('lnUrl').value='';saveRepSoon();renderRepLinks()}
 function renderRooms(){
@@ -1374,18 +1406,17 @@ function renderPrev(){
  if(!curRep)return go('book');
  const r=curRep,st=S.settings,insp=S.inspectors.find(i=>i.id===r.inspectorId),flat=flatDefs();
  const s={total:flat.length,pass:flat.filter(x=>x.d.status==='PASS').length,major:flat.filter(x=>x.d.level==='MAJOR').length,minor:flat.filter(x=>x.d.level==='MINOR').length};
- const info=[['โครงการ',r.project],['บ้านเลขที่',r.house],['ลูกค้า',r.customer],['ผู้ตรวจ',insp?.name]];
- if(insp?.license)info.push(['เลขทะเบียน กว.',insp.license]);
- if(st.showDate&&r.date)info.push(['วันที่ตรวจ',thDate(r.date)]);
- if(st.showTime&&r.timeSlot)info.push(['เวลาตรวจ',r.timeSlot]);
- if(st.showWeather&&r.weather)info.push(['สภาพอากาศ',r.weather]);
- const tiles=[['รายการทั้งหมด',s.total,''],['PASS',s.pass,'ok'],['NOT PASS',s.total-s.pass,'np'],['MAJOR',s.major,'mj'],['MINOR',s.minor,'mn']];
  const folder=repFolder(),links=[...(folder?[{label:'โฟลเดอร์รูปภาพ (Google Drive)',url:folder}]:[]),...(r.links||[])],phone=st.phone||insp?.phone;
- const pct=s.total?Math.round(s.pass/s.total*100):0;
- let h=`<div class="rp"><div class="rp-head"><div class="rp-brand">${st.logo?`<img class="rp-logo" src="${esc(st.logo)}" alt="">`:''}<div><div class="rp-co">${esc(st.company)}</div>${phone?`<div class="rp-ct">โทร ${esc(phone)}</div>`:''}</div></div>
- <div class="rp-tt"><div class="rp-title">HOME INSPECTION REPORT</div><div class="rp-sub">รายงานผลการตรวจบ้าน</div><span class="rp-round">ตรวจครั้งที่ ${esc(r.round)}</span></div></div>
- <div class="rp-info">${info.map(([l,v])=>`<div><span>${l}</span><b>${esc(v||'-')}</b></div>`).join('')}</div>
- <div class="rp-sum">${tiles.map(([l,v,c])=>`<div class="t ${c}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+ const pct=s.total?Math.round(s.pass/s.total*100):0,unset=flat.filter(x=>!['PASS','NOT PASS'].includes(x.d.status)).length;
+ const cover=r.cover||flat.find(x=>x.d.photos[0])?.d.photos[0]||'';
+ const rows=[[['ชื่อโครงการ',r.project],['ชื่อลูกค้า',r.customer]],[['บ้านเลขที่',r.house],['เลขที่รายงาน',r.code]],'full',[['สถานที่ตั้ง',r.location]],[['วันที่ตรวจ',r.date?thDate(r.date):''],['ตรวจครั้งที่',`ครั้งที่ ${r.round||1}`]],[['เวลาตรวจ',r.timeSlot],['สภาพอากาศ',r.weather]],[['ผู้ตรวจ',insp?.name],['เลขใบประกอบวิชาชีพ',insp?.license]],[['เบอร์ติดต่อ',phone],null]];
+ let kv='',full=false;
+ for(const row of rows){if(row==='full'){full=true;continue}kv+=`<div class="kr${full?' full':''}">${row.map(c=>c?`<div class="kc"><span>${c[0]}</span><b>${esc(c[1]||'-')}</b></div>`:'<div class="kc"></div>').join('')}</div>`;full=false}
+ const tiles=[['รายการทั้งหมด',s.total,''],['PASS',s.pass,'ok'],['NOT PASS',flat.filter(x=>x.d.status==='NOT PASS').length,'np'],['ยังไม่ระบุ',unset,'un'],['MAJOR',s.major,'mj'],['MINOR',s.minor,'mn']];
+ let h=`<div class="rp v2"><div class="rp-cover${cover?'':' none'}">${cover?`<img src="${esc(cover)}" alt="">`:''}</div>
+ <div class="rp-hero"><div><div class="rp-kicker">HOME INSPECTION REPORT</div><div class="rp-h1">${esc(repTitle(r))}</div></div>${st.logo?`<img class="rp-logo" src="${esc(st.logo)}" alt="">`:''}</div>
+ <div class="rp-kv">${kv}</div>
+ <div class="rp-sum6">${tiles.map(([l,v,c])=>`<div class="t ${c}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
  if(s.total&&(s.pass||+r.round>1))h+=`<div class="rp-prog"><div class="rp-prog-t"><span>ความคืบหน้าการแก้ไข</span><b>ผ่านแล้ว ${s.pass} จาก ${s.total} รายการ (${pct}%)</b></div><div class="rp-bar"><i style="width:${pct}%"></i></div></div>`;
  if(links.length||r.notes)h+=`<div class="rp-note">${links.length?`<div><b>ลิงก์แนบ:</b> ${links.map(l=>`<a href="${esc(l.url)}" target="_blank">${esc(l.label)}</a>`).join(' · ')}</div>`:''}${r.notes?`<div><b>หมายเหตุ:</b> ${esc(r.notes)}</div>`:''}</div>`;
  h+=`<table class="rp-tbl"><colgroup><col style="width:36%"><col style="width:8%"><col style="width:32%"><col style="width:12%"><col style="width:12%"></colgroup>
@@ -1407,7 +1438,7 @@ function renderPrev(){
 let tmpLogo='';
 function renderLogo(){$('sLogoPrev').innerHTML=tmpLogo?`<img src="${tmpLogo}" alt="">`:'<small>ไม่มีโลโก้</small>'}
 async function pickLogo(inp){const f=inp.files[0];inp.value='';if(!f)return;try{tmpLogo=await resizeBlob(f,f.name,400);renderLogo()}catch(e){toast('⚠️ '+e.message)}}
-const SF={sCompany:'company',sPhone:'phone',sApiKey:'apiKey',sClientId:'clientId',sAppId:'appId'},SC={sShowDate:'showDate',sShowTime:'showTime',sShowWeather:'showWeather',sUseTasks:'useTasks',sUseCal:'useCal',sHolCal:'holCal',sAutoFolder:'autoFolder',sAutoBackup:'autoBackup',sCloudSync:'cloudSync'};
+const SF={sCompany:'company',sPhone:'phone',sApiKey:'apiKey',sClientId:'clientId',sAppId:'appId'},SC={sUseTasks:'useTasks',sUseCal:'useCal',sHolCal:'holCal',sAutoFolder:'autoFolder',sAutoBackup:'autoBackup',sCloudSync:'cloudSync'};
 function renderSet(){const s=S.settings;for(const k in SF)$(k).value=s[SF[k]]||'';for(const k in SC)$(k).checked=!!s[SC[k]];tmpLogo=s.logo||'';renderLogo();renderAcct();setSyncUI();['inspectors','phrases','rooms','times','weathers'].forEach(renderL)}
 function saveSettings(quiet){const s=S.settings,oldId=s.clientId;for(const k in SF)s[SF[k]]=$(k).value.trim();for(const k in SC)s[SC[k]]=$(k).checked;s.logo=tmpLogo;if(oldId!==s.clientId)clearTok();saveMeta();if(quiet!==true)toast('บันทึกการตั้งค่าแล้ว')}
 function renderL(k){
