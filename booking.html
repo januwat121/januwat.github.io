@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10293a">
+<title>จองคิวตรวจบ้าน</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Sarabun',sans-serif;background:#eef2f6;color:#111827;-webkit-text-size-adjust:100%}
+.wrap{max-width:560px;margin:auto;padding:16px 14px calc(40px + env(safe-area-inset-bottom))}
+.hd{display:flex;align-items:center;gap:14px;background:#10293a;color:#fff;border-radius:18px;padding:18px 20px}
+.hd small{color:#c9d5e2;font-size:13px;display:block}
+.hd h1{font-family:'Prompt','Sarabun',sans-serif;font-weight:600;font-size:24px;margin:2px 0 0}
+.card{background:#fff;border-radius:18px;padding:16px;margin-top:12px}
+h2{font-size:16px;margin:0 0 10px;color:#10293a}
+h2+h2,.slotsH{margin-top:16px}
+.muted{color:#6b7280;font-size:14px}
+.hidden{display:none!important}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.day{flex:none;width:68px;border:1.5px solid #e5e7eb;border-radius:14px;padding:8px 4px;text-align:center;background:#fff;cursor:pointer;font-family:inherit;scroll-snap-align:start;color:#111827}
+.day b{display:block;font-size:22px;line-height:1.2}
+.day span{font-size:12px;color:#6b7280;display:block}
+.day.on{background:#FFC73C;border-color:#FFC73C}.day.on span{color:#4a3d14}
+.day:disabled{opacity:.4;cursor:not-allowed;background:#f3f4f6}
+.day i{font-style:normal;font-size:11px;color:#dc3545;display:block}
+.mon{flex:none;writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;color:#6b7280;padding:0 2px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.slot{border:1.5px solid #e5e7eb;border-radius:12px;padding:12px 6px;background:#fff;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;color:#111827}
+.slot.on{background:#10293a;color:#fff;border-color:#10293a}
+.slot:disabled{opacity:.45;cursor:not-allowed;text-decoration:line-through;background:#f3f4f6}
+label{display:block;font-size:13.5px;color:#4b5563;margin:10px 0 4px}
+label b{color:#dc3545}
+input,select,textarea{font-family:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid #d1d5db;border-radius:12px;background:#fff;color:#111827}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.go{width:100%;margin-top:14px;border:0;border-radius:16px;background:#10293a;color:#fff;font-family:'Prompt','Sarabun',sans-serif;font-size:19px;font-weight:600;padding:16px;cursor:pointer}
+.go:disabled{opacity:.6}
+.sel{background:#fff8e1;border:1px solid #f3dd8a;border-radius:12px;padding:10px 12px;margin-top:12px;font-weight:600;color:#4a3d14}
+.btn{font-family:inherit;font-size:16px;border:1px solid #10293a;border-radius:12px;padding:12px 16px;background:#10293a;color:#fff;cursor:pointer}
+.btn.sec{background:#fff;color:#10293a;border-color:#d1d5db}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.row .btn{flex:1}
+.err{background:#fdecee;color:#b91c1c;border-radius:12px;padding:10px 12px;margin-top:12px}
+.ok{text-align:center}
+.ok .big{font-size:44px}
+#slip{width:100%;border-radius:14px;display:block;margin-top:12px;border:1px solid #e5e7eb}
+.slot.busy{border-style:dashed;color:#9a3412;background:#fff7ed}
+.slot small{display:block;font-size:11.5px;font-weight:400}
+.adm{background:#FFC73C;color:#10293a;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;display:inline-block;margin-top:4px}
+.agenda{margin-top:10px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:8px 12px;font-size:14px}
+.agenda div{padding:3px 0;border-bottom:1px dashed #e5e7eb}.agenda div:last-child{border:0}
+.custom{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.custom input{width:120px}
+.chk{display:flex;gap:10px;align-items:center;background:#fff8e1;border:1px solid #f3dd8a;border-radius:12px;padding:12px;margin-top:4px;font-size:15.5px;color:#4a3d14;font-weight:600}
+.chk input{width:22px;height:22px;flex:none}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:30px;max-width:90%;text-align:center;z-index:9}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header class="hd">
+  <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#FFC73C" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M5 18 20 6l15 12"/><path d="M9 15v19h22V15"/><path d="M16 34v-9h8v9"/></svg>
+  <div><small id="co">&nbsp;</small><h1 id="ttl">จองคิวตรวจบ้าน</h1><span class="adm hidden" id="admTag">👤 โหมดแอดมิน</span></div>
+ </header>
+
+ <div class="card" id="load"><p class="muted" style="margin:0">⏳ กำลังโหลดคิวว่าง...</p></div>
+ <div class="card hidden" id="closed"><h2>ขณะนี้ยังไม่เปิดรับจองออนไลน์</h2><p class="muted" id="closedMsg"></p></div>
+
+ <form id="f" class="hidden" onsubmit="event.preventDefault();submitBook()">
+  <section class="card">
+   <h2>1. เลือกวันที่สะดวก</h2>
+   <div class="days" id="days"></div>
+   <div class="agenda hidden" id="agenda"></div>
+   <h2 class="slotsH">2. เลือกช่วงเวลา</h2>
+   <div class="slots" id="slots"><p class="muted">เลือกวันก่อน</p></div>
+   <div class="custom hidden" id="custom"><span class="muted">หรือกำหนดเวลาเอง</span><input type="time" id="cS"> – <input type="time" id="cE"><button type="button" class="btn sec" style="padding:9px 12px" onclick="pickCustom()">ใช้เวลานี้</button></div>
+   <div class="sel hidden" id="selTxt"></div>
+  </section>
+  <section class="card">
+   <h2>3. ข้อมูลลูกค้าและสถานที่</h2>
+   <label class="chk hidden" id="loBox"><input type="checkbox" id="lockOnly" onchange="toggleLO()"> 🔒 ล็อคคิวอย่างเดียว (ยังไม่มีรายละเอียดลูกค้า)</label>
+   <div id="custF">
+   <label>ชื่อลูกค้า <b>*</b></label><input id="name" autocomplete="name">
+   <label>เบอร์โทร <b>*</b></label><input id="phone" type="tel" autocomplete="tel" inputmode="tel">
+   <label>โครงการ / หมู่บ้าน <b>*</b></label><input id="project">
+   <div class="g2">
+    <div><label>บ้านเลขที่ / แปลง <b>*</b></label><input id="house"></div>
+    <div><label>ตรวจครั้งที่</label><select id="round"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+   </div>
+   <label>ประเภท / พื้นที่</label><input id="houseType" placeholder="เช่น ทาวน์โฮม · 120 ตร.ม.">
+   <div class="g2 hidden" id="admF"><div><label>ที่มางาน</label><select id="source"><option value="own">ของเราเอง (P)</option><option value="friend">รับจากเพื่อน</option></select></div><div><label>ค่าตรวจ (บาท)</label><input id="fee" type="number" inputmode="numeric" min="0"></div></div>
+   </div>
+   <label id="byL">จองแทนลูกค้า? ใส่ชื่อคุณ / ทีม (ถ้ามี)</label><input id="by" placeholder="เว้นว่างได้ถ้าเป็นลูกค้าจองเอง">
+   <label>หมายเหตุ</label><textarea id="note" rows="2"></textarea>
+  </section>
+  <div class="err hidden" id="err"></div>
+  <button class="go" id="goBtn">🔒 ล็อคคิว</button>
+ </form>
+
+ <div class="card ok hidden" id="done">
+  <div class="big">✅</div>
+  <h2 style="margin:4px 0">ล็อคคิวเรียบร้อยแล้ว</h2>
+  <p class="muted" style="margin:0">เราได้รับคิวของคุณแล้ว และจะติดต่อยืนยันอีกครั้ง<br>บันทึกใบนัดด้านล่างเก็บไว้ได้เลย</p>
+  <img id="slip" alt="ใบนัดหมาย">
+  <div class="row"><button class="btn" id="shareBtn" onclick="shareSlip()">📤 แชร์ใบนัด</button><button class="btn sec" onclick="saveSlip()">💾 บันทึกรูป</button></div>
+  <p class="muted">iPhone: กดค้างที่รูป แล้วเลือก "บันทึกไปยังรูปภาพ"</p>
+  <button class="btn sec" style="width:100%;margin-top:6px" onclick="location.reload()">จองคิวอื่นเพิ่ม</button>
+ </div>
+</div>
+<div class="toast hidden" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+function toast(m,ms=3000){const t=$('toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(t._t);if(ms)t._t=setTimeout(()=>t.classList.add('hidden'),ms)}
+const API=(()=>{const h=location.hash.match(/[#&]u=([^&]+)/)||location.search.match(/[?&]u=([^&]+)/);const u=h?decodeURIComponent(h[1]):'';return /^https:\/\/script\.google(usercontent)?\.com\//.test(u)?u:''})();
+const AK=(()=>{const m=location.hash.match(/[#&]k=([^&]+)/);return m?decodeURIComponent(m[1]):''})();
+let C=null,selDay='',selSlot=null,lastBook=null,slipBlob=null,ADM=false;
+const infoUrl=()=>API+(API.includes('?')?'&':'?')+'a=info'+(AK?'&ak='+encodeURIComponent(AK):'')+'&t='+Date.now();
+
+const tm=t=>(String(t||'').match(/\d{1,2}[:.]\d{2}/g)||[]).map(x=>{const a=x.split(/[:.]/);return +a[0]*60+ +a[1]});
+const range=s=>{const a=tm(s);if(!a.length)return null;return [a[0],a[1]>a[0]?a[1]:a[0]+120]};
+function busyOn(date){const b=(C.busy||[]).filter(x=>x.d===date);(C.pend||[]).filter(r=>r.date===date).forEach(r=>{const g=range(r.slot);b.push(g?{s:g[0],e:g[1]}:{all:1})});return b}
+function free(date,slot){
+ const b=busyOn(date);if(b.some(x=>x.all))return false;
+ if(C.maxPerDay>0&&b.filter(x=>!x.hol).length>=C.maxPerDay)return false;
+ const r=range(slot);
+ if(date===ymd(new Date())&&!ADM){const n=new Date(),now=n.getHours()*60+n.getMinutes();if(!r||r[0]<now+60)return false}
+ if(!r)return true;
+ return !b.some(x=>x.s!=null&&r[0]<x.e&&x.s<r[1]);
+}
+const slotsOf=()=>ADM?[...(C.times||[]),'']:(C.times&&C.times.length?C.times:['']);
+const dayFree=d=>slotsOf().some(s=>free(d,s));
+const hmm=m=>`${pad(Math.floor(m/60))}:${pad(m%60)}`;
+const dayItems=d=>[...(C.busy||[]).filter(x=>x.d===d).map(x=>({t:x.t||'',when:x.all?'ทั้งวัน':x.s!=null?`${hmm(x.s)}–${hmm(x.e)}`:'ไม่ระบุเวลา',k:x.all?0:(x.s??1)})),...(C.pend||[]).filter(r=>r.date===d).map(r=>({t:r.t||'',when:r.slot||'ทั้งวัน',k:tm(r.slot)[0]??0}))].sort((a,b)=>a.k-b.k);
+const isHol=d=>(C.busy||[]).some(x=>x.d===d&&x.hol);
+
+async function load(){
+ if(!API){$('load').innerHTML='<p class="muted" style="margin:0">ลิงก์จองคิวไม่ถูกต้อง กรุณาขอลิงก์ใหม่จากผู้ตรวจ</p>';return}
+ try{
+  const r=await fetch(infoUrl());C=await r.json();
+  if(!C.ok)throw new Error(C.error||'error');
+ }catch(e){$('load').innerHTML='<p class="muted" style="margin:0">โหลดข้อมูลไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่</p>';return}
+ $('co').textContent=C.company||'';document.title='จองคิวตรวจบ้าน'+(C.company?' – '+C.company:'');
+ $('load').classList.add('hidden');
+ ADM=!!C.admin;
+ if(AK&&!ADM){$('closed').classList.remove('hidden');$('closed').querySelector('h2').textContent='ลิงก์แอดมินไม่ถูกต้องหรือหมดอายุ';$('closedMsg').textContent='ขอลิงก์แอดมินใหม่จากเจ้าของคิว';return}
+ if(ADM){$('ttl').textContent='ล็อคคิว (แอดมิน)';$('admTag').classList.remove('hidden');$('loBox').classList.remove('hidden');$('admF').classList.remove('hidden');$('custom').classList.remove('hidden');$('byL').innerHTML='ชื่อแอดมิน (ผู้ล็อคคิว)';$('by').placeholder='เช่น น้องเมย์';$('goBtn').textContent='🔒 ล็อคคิวให้';document.title='ล็อคคิว (แอดมิน)'}
+ if(!C.open&&!ADM){$('closed').classList.remove('hidden');$('closedMsg').textContent=[C.phone?'โทร '+C.phone:'',C.lineId?'LINE '+C.lineId:''].filter(Boolean).join(' · ');return}
+ try{$('by').value=localStorage.getItem('bk_by')||''}catch{}
+ $('f').classList.remove('hidden');renderDays();
+}
+function renderDays(){
+ const t=new Date();let h='',lastM=-1;
+ for(let i=0;i<(+C.days||60);i++){
+  const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i),ds=ymd(d),ok=ADM||dayFree(ds),hol=isHol(ds),n=ADM?dayItems(ds).filter(x=>x.when!=='ทั้งวัน'||!hol).length:0;
+  if(d.getMonth()!==lastM){lastM=d.getMonth();h+=`<span class="mon">${d.toLocaleDateString('th-TH',{month:'short',year:'2-digit'})}</span>`}
+  h+=`<button type="button" class="day ${ds===selDay?'on':''}" ${ok?'':'disabled'} onclick="pickDay('${ds}')"><span>${i===0?'วันนี้':d.toLocaleDateString('th-TH',{weekday:'short'})}</span><b>${d.getDate()}</b>${ADM?(hol?'<i>วันหยุด</i>':n?`<i style="color:#9a3412">${n} งาน</i>`:'<span>ว่าง</span>'):ok?'<span>ว่าง</span>':`<i>${hol?'วันหยุด':'เต็ม'}</i>`}</button>`;
+ }
+ $('days').innerHTML=h;
+ if(!selDay){const f=[...document.querySelectorAll('.day:not(:disabled)')][0];if(f)f.click()}
+}
+function pickDay(ds){selDay=ds;selSlot=null;renderDays();renderSlots();renderAgenda()}
+function renderAgenda(){const a=$('agenda');if(!ADM){a.classList.add('hidden');return}const it=dayItems(selDay);a.classList.remove('hidden');a.innerHTML=`<b>📋 งาน/คิวในวันนี้ (${it.length})</b>`+(it.map(x=>`<div>🕒 ${x.when} · ${x.t||'มีงาน'}</div>`).join('')||'<div class="muted">ว่างทั้งวัน</div>')}
+function pickCustom(){const a=$('cS').value,b=$('cE').value;if(!a)return toast('ใส่เวลาเริ่มก่อน');selSlot=b?`${a} - ${b}`:a;renderSlots()}
+function toggleLO(){$('custF').classList.toggle('hidden',$('lockOnly').checked)}
+function renderSlots(){
+ const ss=slotsOf();
+ $('slots').innerHTML=ss.map((s,i)=>{const f=free(selDay,s);return `<button type="button" class="slot ${selSlot===s?'on':''} ${ADM&&!f?'busy':''}" ${f||ADM?'':'disabled'} onclick="pickSlot(${i})">${s?s.replace(/\s*-\s*/,' – ')+' น.':(ADM?'ทั้งวัน':'ไม่ระบุเวลา (ทั้งวัน)')}${ADM&&!f?'<small>มีงานอยู่แล้ว</small>':''}</button>`}).join('')+(ADM&&selSlot&&!ss.includes(selSlot)?`<button type="button" class="slot on">${selSlot} น.<small>เวลาที่กำหนดเอง</small></button>`:'');
+ updSel();
+}
+function pickSlot(i){selSlot=slotsOf()[i];renderSlots()}
+const thDay=ds=>new Date(ds+'T00:00:00').toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+function updSel(){const e=$('selTxt');if(selDay&&selSlot!=null){e.textContent=`📅 ${thDay(selDay)} · 🕒 ${selSlot||'ทั้งวัน'}`;e.classList.remove('hidden')}else e.classList.add('hidden')}
+
+async function submitBook(force){
+ const err=$('err');err.classList.add('hidden');
+ if(!selDay||selSlot==null){err.textContent='กรุณาเลือกวันและช่วงเวลา';err.classList.remove('hidden');$('days').scrollIntoView({behavior:'smooth',block:'center'});return}
+ const d={a:'book',date:selDay,slot:selSlot};['name','phone','project','house','houseType','round','by','note','source','fee'].forEach(k=>d[k]=$(k).value.trim());
+ if(ADM){d.ak=AK;d.lockOnly=$('lockOnly').checked;d.force=!!force;if(d.lockOnly)['name','phone','project','house','houseType'].forEach(k=>d[k]='')}
+ if(!(ADM&&d.lockOnly)&&(!d.name||!d.phone||!d.project||!d.house)){err.textContent='กรุณากรอกข้อมูลที่มี * ให้ครบ';err.classList.remove('hidden');return}
+ const b=$('goBtn');b.disabled=true;b.textContent='⏳ กำลังล็อคคิว...';
+ try{
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)});const res=await r.json();
+  if(!res.ok){
+   err.textContent=res.error||'จองไม่สำเร็จ';err.classList.remove('hidden');
+   if(res.conflict&&ADM&&!force){err.classList.add('hidden');if(confirm('ช่วงเวลานี้มีงาน/คิวอยู่แล้ว\nต้องการล็อคซ้อนไหม?'))return submitBook(true);return}
+   if(res.taken){try{C=await (await fetch(infoUrl())).json()}catch{}selSlot=null;renderDays();renderSlots()}
+   return;
+  }
+  try{localStorage.setItem('bk_by',d.by)}catch{}
+  lastBook={...d,ref:res.ref};
+  if(ADM){$('done').querySelector('h2').textContent=d.lockOnly?'ล็อคคิวให้แล้ว ✅':'ล็อคคิวและทำใบนัดแล้ว ✅';$('done').querySelector('p').innerHTML='ระบบแจ้งเตือนเจ้าของคิวแล้ว คิวจะเด้งเข้าตารางงานอัตโนมัติ<br>ส่งใบนัดด้านล่างให้ลูกค้าได้เลย'}
+  $('f').classList.add('hidden');$('done').classList.remove('hidden');window.scrollTo(0,0);
+  slipBlob=await drawSlip(lastBook);$('slip').src=URL.createObjectURL(slipBlob);
+  const f=new File([slipBlob],'ใบนัด.png',{type:'image/png'});$('shareBtn').classList.toggle('hidden',!(navigator.canShare&&navigator.canShare({files:[f]})));
+ }catch(e){err.textContent='เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่';err.classList.remove('hidden')}
+ finally{b.disabled=false;b.textContent='🔒 ล็อคคิว'}
+}
+const slipName=()=>`ใบนัด ${lastBook.ref||''} ${lastBook.project||''}`.trim().replace(/[\/\\:*?"<>|]/g,'-')+'.png';
+async function shareSlip(){try{await navigator.share({files:[new File([slipBlob],slipName(),{type:'image/png'})],title:'ใบนัดหมายตรวจบ้าน'})}catch(e){if(e.name!=='AbortError')toast('แชร์ไม่สำเร็จ ใช้ "บันทึกรูป" แทน')}}
+function saveSlip(){const a=document.createElement('a');a.href=URL.createObjectURL(slipBlob);a.download=slipName();document.body.appendChild(a);a.click();a.remove()}
+
+/* ใบนัด (รูปแบบเดียวกับในแอป) */
+async function drawSlip(b){
+ try{await Promise.all(['600 24px Prompt','700 14px Sarabun','600 14px Sarabun','400 14px Sarabun'].map(f=>document.fonts.load(f)))}catch{}
+ const W=540,K=2,c=document.createElement('canvas');c.width=W*K;c.height=1600*K;const x=c.getContext('2d');x.scale(K,K);
+ const F=(w,sz,fam='Sarabun')=>`${w} ${sz}px '${fam}','Sarabun',sans-serif`;
+ const seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter('th',{granularity:'word'}):null;
+ const wrap=(t,mw)=>{const parts=seg?[...seg.segment(String(t))].map(s=>s.segment):[...String(t)],out=[];let cur='';for(const p of parts){if(cur&&x.measureText(cur+p).width>mw){out.push(cur.trimEnd());cur=p.trimStart()}else cur+=p}if(cur)out.push(cur);return out.length?out:['']};
+ const rr=(X,Y,w,h,r,fill)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();x.fillStyle=fill;x.fill()};
+ const fit=(t,mw,sz,w,fam)=>{let s=sz;do{x.font=F(w,s,fam)}while(x.measureText(t).width>mw&&--s>9)};
+ const r0=range(b.slot),hm=m=>`${pad(Math.floor(m/60))}:${pad(m%60)}`;
+ const dateTxt=new Date(b.date+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}),dayTxt=new Date(b.date+'T00:00:00').toLocaleDateString('th-TH',{weekday:'long'});
+ const timeTxt=r0?(tm(b.slot).length>1?`${hm(r0[0])}–${hm(r0[1])} น.`:`${hm(r0[0])} น.`):'ทั้งวัน',durTxt=r0&&tm(b.slot).length>1?`${Math.round((r0[1]-r0[0])/6)/10} ชั่วโมง`:'2 ชั่วโมง';
+ x.fillStyle='#eef2f6';x.fillRect(0,0,W,1600);
+ rr(24,24,492,96,16,'#10293a');
+ x.strokeStyle='#FFC73C';x.lineWidth=2.4;x.lineJoin='round';x.lineCap='round';x.beginPath();x.moveTo(45,67);x.lineTo(60,54);x.lineTo(75,67);x.moveTo(49,64);x.lineTo(49,82);x.lineTo(71,82);x.lineTo(71,64);x.moveTo(56,82);x.lineTo(56,72);x.lineTo(64,72);x.lineTo(64,82);x.stroke();
+ x.fillStyle='#c9d5e2';fit(C.company||'',260,12,400);x.fillText(C.company||'',88,56);
+ x.fillStyle='#fff';fit('ใบนัดหมายตรวจบ้าน',270,25,600,'Prompt');x.fillText('ใบนัดหมายตรวจบ้าน',88,92);
+ x.textAlign='right';x.fillStyle='#c9d5e2';x.font=F(400,11.5);x.fillText(ADM?'เลขที่นัดหมาย':'เลขที่การจอง',494,54);
+ x.fillStyle='#FFC73C';fit(b.ref||'-',130,17,700);x.fillText(b.ref||'-',494,78);
+ x.font=F(700,11);const lt='🔒 ล็อคคิวแล้ว',tw=x.measureText(lt).width;rr(494-tw-18,88,tw+18,22,11,'#FFC73C');x.fillStyle='#10293a';x.fillText(lt,485,103);
+ x.textAlign='left';
+ rr(24,134,492,92,16,'#FFC73C');
+ [[46,'📅 วันที่นัด',dateTxt,dayTxt],[206,'🕒 เวลา',timeTxt,''],[366,'⏳ ใช้เวลาตรวจประมาณ',durTxt,'']].forEach(([cx,l,v,sub])=>{x.fillStyle='#4a3d14';fit(l,146,12,400);x.fillText(l,cx,160);x.fillStyle='#10293a';fit(v,146,20,700);x.fillText(v,cx,190);if(sub){x.fillStyle='#4a3d14';x.font=F(600,11.5);x.fillText(sub,cx,210)}});
+ const rows=[['ชื่อลูกค้า',b.name],['เบอร์โทร',b.phone],['โครงการ',b.project],['บ้านเลขที่ / แปลง',b.house],...(b.houseType?[['ประเภท / พื้นที่',b.houseType]]:[]),['ตรวจครั้งที่',b.round],...(b.by&&!ADM?[['จองโดย',b.by]]:[])];
+ x.font=F(700,13.5);const R=rows.map(([l,v])=>{const ls=wrap(v||'-',300);return{l,ls,h:Math.max(32,ls.length*19+13)}});
+ const cy=240,ch=50+R.reduce((s,r)=>s+r.h,0)+10;rr(24,cy,492,ch,16,'#fff');
+ x.fillStyle='#10293a';x.font=F(700,15);x.fillText('ข้อมูลลูกค้าและสถานที่',46,cy+32);
+ let ry=cy+44;R.forEach((r,i)=>{x.fillStyle='#6b7280';x.font=F(400,13);x.fillText(r.l,46,ry+21);x.fillStyle='#111827';x.font=F(700,13.5);r.ls.forEach((t,k)=>x.fillText(t,190,ry+21+k*19));if(i<R.length-1){x.fillStyle='#edf0f3';x.fillRect(46,ry+r.h-0.5,448,1)}ry+=r.h});
+ let y=cy+ch+34;const prep=(C.prep||[]).filter(Boolean);
+ if(prep.length){x.fillStyle='#10293a';x.font=F(700,15);x.fillText('สิ่งที่ควรเตรียมในวันตรวจ',30,y);y+=16;
+  for(let i=0;i<prep.length;i+=2){x.font=F(400,13);const pair=prep.slice(i,i+2).map(t=>wrap(t,205)),h=Math.max(...pair.map(p=>p.length))*19+10;
+   pair.forEach((ls,k)=>{const cx=k?290:30;x.strokeStyle='#2f7a4a';x.lineWidth=1.6;x.beginPath();x.arc(cx+8,y+12,7,0,Math.PI*2);x.stroke();x.beginPath();x.moveTo(cx+4.5,y+12);x.lineTo(cx+7.2,y+14.6);x.lineTo(cx+11.8,y+9.6);x.stroke();x.fillStyle='#374151';x.font=F(400,13);ls.forEach((t,m)=>x.fillText(t,cx+22,y+17+m*19))});y+=h}
+  y+=8}
+ y+=18;x.strokeStyle='#c3cad3';x.lineWidth=1;x.setLineDash([4,4]);x.beginPath();x.moveTo(24,y);x.lineTo(516,y);x.stroke();x.setLineDash([]);y+=26;
+ const left=C.hours?`หากต้องการเลื่อนนัด กรุณาแจ้งล่วงหน้าอย่างน้อย ${C.hours} ชั่วโมง`:'',right=[C.lineId?'LINE: '+C.lineId:'',C.phone?'โทร '+C.phone:''].filter(Boolean).join(' · ');
+ x.font=F(400,11.5);const lw=x.measureText(left).width;x.font=F(700,12.5);const rw=x.measureText(right).width;
+ x.fillStyle='#6b7280';x.font=F(400,11.5);x.fillText(left,24,y);
+ if(right){if(lw+rw+16>492&&left)y+=20;x.textAlign='right';x.fillStyle='#10293a';x.font=F(700,12.5);x.fillText(right,516,y);x.textAlign='left'}
+ const H=Math.ceil(y+26),o=document.createElement('canvas');o.width=W*K;o.height=H*K;o.getContext('2d').drawImage(c,0,0);
+ return new Promise(r=>o.toBlob(r,'image/png'));
+}
+load();
+</script>
+</body>
+</html>
