@@ -292,6 +292,11 @@ details.card[open] summary::before{content:'▼ '}
 .cb.on.mj{color:#a3222b}.cb.on.mj i{background:#a3222b;border-color:#a3222b}
 .cb.on.mn{color:#a5741f}.cb.on.mn i{background:#b98a1c;border-color:#b98a1c}
 .c-area{margin-left:auto;font-size:12.5px;font-weight:700;color:#5b6270;white-space:nowrap}
+.sugbox{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fafaf7}
+.sugl{display:flex;flex-wrap:wrap;gap:6px;max-height:240px;overflow:auto;margin:8px 0 6px}
+.sg{font-family:inherit;font-size:13.5px;text-align:left;border:1px solid #d6d6c8;border-left:4px solid var(--minor);background:#fff;border-radius:14px;padding:5px 10px 5px 8px;cursor:pointer;line-height:1.35;color:var(--ink)}
+.sg.MAJOR{border-left-color:var(--major)}
+.sg.on{background:#7E7E66;color:#fff;border-color:#7E7E66}.sg.on.MINOR{border-left-color:#ffd27a}.sg.on.MAJOR{border-left-color:#ff9a9a}
 .cover-prev{width:160px;height:90px;border:1px dashed #ccd;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#999;font-size:12px;text-align:center}
 .cover-prev img{width:100%;height:100%;object-fit:cover}
 @media print{
@@ -603,6 +608,7 @@ details.card[open] summary::before{content:'▼ '}
    <select id="mPhrase"></select>
    <textarea id="mDesc" rows="4" style="margin-top:6px"></textarea>
    <div class="row" style="margin-top:4px"><button class="btn sm sec" onclick="savePhrase()">⭐ เก็บเป็นวลีที่ใช้บ่อย</button></div>
+   <div class="sugbox"><div class="row between"><b id="mSugT" style="font-size:14px"></b><input id="mSugQ" placeholder="🔍 ค้นหา" style="width:150px;padding:5px 10px" oninput="sugQ=this.value;renderSug()"></div><div id="mSug" class="sugl" onclick="const b=event.target.closest('.sg');if(b)pickSug(b)"></div><small class="muted">แตะเพื่อเพิ่มลงรายละเอียด แตะอีกครั้งเพื่อเอาออก (เลือกได้หลายข้อ) · ⭐ = วลีที่คุณเก็บไว้สำหรับห้องประเภทนี้</small></div>
    <label>ระดับ</label>
    <div class="seg" id="mLevel"><button data-v="MAJOR">MAJOR</button><button data-v="MINOR">MINOR</button></div>
    <label>สถานะ</label>
@@ -1374,6 +1380,45 @@ async function processImages(items,getBlob){const out=[];let fail=0;for(let i=0;
 const fileItem=f=>({blob:f,name:f.name});
 async function driveItem(doc){const t=await getToken();const r=await fetch(`${DAPI}/${doc.id}?alt=media`,{headers:{Authorization:'Bearer '+t}});if(!r.ok)throw new Error('โหลดรูปไม่ได้: '+doc.name);return{blob:await r.blob(),name:doc.name||''}}
 
+/* ===== รายการ Defect แนะนำตามห้อง/บริเวณ ===== */
+// ขึ้นต้นด้วย ! = MAJOR, ไม่มี = MINOR
+const SUG_IN=['ผนังสีเลอะ สีด่าง ผิวไม่เรียบ มุมเลื้อย มีรอยร้าวผิว','ผนังมีรอยร้าวแตกลายงา','!ผนังมีรอยร้าวแนวทแยงมุมวงกบ ตรวจสอบโครงสร้าง','เก็บงานสีฝ้าเพดาน กันขอบฝ้า-ผนังให้เรียบร้อย','ฝ้าเพดานมีรอยต่อแตกร้าว / แผ่นฝ้าแอ่นตัว','!ฝ้าเพดานมีคราบน้ำซึม ตรวจสอบจุดรั่วด้านบน','!กระเบื้องพื้นโพรง เคาะแล้วมีเสียงกลวง','กระเบื้องบิ่น แก้ไขให้เรียบร้อย','ยาแนวไม่เต็ม ไม่เรียบร้อย','พื้นลามิเนต/ไม้ยกตัว มีเสียงดังเมื่อเดิน','บัวพื้นไม่แนบผนัง ยาแนวไม่เรียบร้อย','ประตูปิดไม่สนิท ฝืด ปรับบานให้เรียบร้อย','ลูกบิด/กุญแจประตูหลวม ล็อกไม่ได้','บานประตูมีรอยบุบ สีด่าง','วงกบเลอะเปื้อน สีด่าง เป็นรอย เก็บงานประกอบวงกบให้เรียบร้อย','วงกบไม่แนบผนัง','หน้าต่างปิดไม่สนิท เปิด-ปิดฝืด ล็อกไม่ได้','!ซิลิโคนขอบวงกบหน้าต่างไม่เต็ม เสี่ยงน้ำซึม','กระจกมีรอยขีดข่วน / คราบปูน','มุ้งลวดขาด / ติดตั้งไม่แน่น','ปลั๊ก/สวิตช์ติดตั้งไม่แนบผนัง เอียง','!ปลั๊กไม่มีสายดิน / ขั้วสลับ','ดวงโคมไม่ติด / ฝาครอบไม่แน่น','ทำความสะอาดให้เรียบร้อย'];
+const SUG={
+ front:['ประตูรั้วเปิด-ปิดฝืด ล้อไม่ลงราง ปรับแต่งให้เรียบร้อย','สีรั้ว/ประตูรั้วลอก มีสนิม เก็บงานสีให้เรียบร้อย','!พื้นลานจอดรถแตกร้าว / ทรุดตัว','!พื้นลานจอดรถมีน้ำขัง ปรับระดับให้ลาดเอียงเข้าท่อระบาย','รอยต่อพื้นจอดรถกับตัวบ้านแยกตัว อุดยาแนวให้เรียบร้อย','ฝาท่อ/บ่อพักแตก ไม่ได้ระดับ','ผนังภายนอกมีรอยร้าวแตกลายงา','!ผนังภายนอกมีรอยร้าวแนวทแยง ตรวจสอบโครงสร้าง','สีผนังภายนอกด่าง / ลอก / มีคราบ','ประตูหน้าบ้านปิดไม่สนิท มีช่องแสงลอด ปรับบานให้เรียบร้อย','ลูกบิด/กุญแจประตูหน้าบ้านใช้งานฝืด','ธรณีประตูมีรอยบิ่น สีเลอะ','!ซิลิโคนขอบวงกบหน้าต่างภายนอกไม่เต็ม เสี่ยงน้ำซึม','ไฟหน้าบ้าน/ไฟรั้วไม่ติด ติดตั้งไม่แน่น','ก๊อกน้ำภายนอกรั่วซึม / ติดตั้งไม่แน่น','กันสาด/ระแนงหน้าบ้านติดตั้งไม่แน่น ยาแนวไม่ครบ','กล่องไปรษณีย์ / เลขที่บ้านติดตั้งไม่แน่น','กระดิ่งหน้าบ้านไม่ทำงาน','ทำความสะอาดให้เรียบร้อย'],
+ living:SUG_IN,
+ kitchen:['!ซิงก์รั่วซึม ท่อน้ำทิ้งใต้ซิงก์ไม่แน่น','ก๊อกน้ำซิงก์หลวม / น้ำไหลอ่อน','ท่อน้ำทิ้งซิงก์ไม่มีที่ดักกลิ่น (P-Trap)','ซิลิโคนขอบเคาน์เตอร์-ผนังไม่เต็ม','บานตู้ครัวไม่ได้ระดับ บานพับหลวม','ท็อปเคาน์เตอร์มีรอยบิ่น / รอยต่อไม่เรียบ','!ปลั๊กครัวไม่มีสายดิน','!ปลั๊กใกล้ซิงก์ ควรมีเครื่องตัดไฟรั่ว (RCBO)','พัดลมดูดอากาศ / ช่องระบายอากาศใช้งานไม่ได้','กระเบื้องผนังครัวแตกร้าว / โพรง','พื้นครัวลาดเอียงไม่เข้าท่อระบาย',...SUG_IN],
+ bed:['เต้ารับแอร์ไม่มีสายดิน / ไม่มีเบรกเกอร์แยก','ท่อน้ำทิ้งแอร์ไม่ได้ระดับ น้ำไหลย้อน','!รูท่อแอร์อุดไม่เรียบร้อย เสี่ยงน้ำซึม','ตู้เสื้อผ้าบิลท์อินบานไม่ได้ระดับ บานพับหลวม',...SUG_IN],
+ bath:['!พื้นห้องน้ำน้ำขัง ระบายน้ำไม่ดี','!ระดับพื้นส่วนเปียกไม่ต่ำกว่าส่วนแห้ง น้ำไหลออกนอกห้อง','สุขภัณฑ์ติดตั้งไม่แน่น ซิลิโคนไม่เรียบร้อย','ชักโครกกดน้ำไม่ลง / น้ำไหลซึมลงโถตลอด','!ฐานชักโครกรั่วซึม','!อ่างล้างหน้าติดตั้งไม่แน่น มีน้ำรั่วใต้อ่าง','ก๊อกน้ำ / ฝักบัว / สายฉีดรั่วซึม','ยาแนวกระเบื้องไม่เต็ม มีรูพรุน','!กระเบื้องพื้น/ผนังห้องน้ำโพรง','ตะแกรงระบายน้ำ (Floor drain) ไม่ได้ระดับ / ไม่มีกันกลิ่น','พัดลมดูดอากาศใช้งานไม่ได้','ประตูห้องน้ำบวม / ปิดไม่สนิท','!เครื่องทำน้ำอุ่นไม่มีสายดิน / ไม่มีเครื่องตัดไฟรั่ว','ฉากกั้นอาบน้ำ / กระจกรั่วซึม ซิลิโคนไม่เต็ม','อุปกรณ์ในห้องน้ำ (ราวแขวน ที่ใส่สบู่) ติดตั้งไม่แน่น','!ฝ้าห้องน้ำมีคราบน้ำซึม','ทำความสะอาดให้เรียบร้อย'],
+ stairs:['!ราวกันตกบันไดโยก ไม่แน่น','!ระยะห่างซี่ราวกันตกกว้างเกิน 10 ซม. อันตรายต่อเด็ก','ลูกนอน/ลูกตั้งบันไดสูงไม่เท่ากัน ไม่ได้ระดับ','จมูกบันไดบิ่น / ลอก','พื้นไม้บันไดมีเสียงดัง ยกตัว','ใต้ท้องบันไดมีรอยร้าว','สวิตช์ไฟบันไดสองทางไม่ทำงาน','ราวจับบันไดมีเสี้ยน / สีไม่เรียบ',...SUG_IN],
+ balcony:['!พื้นระเบียงน้ำขัง ลาดเอียงไม่เข้าท่อ','!ราวกันตกระเบียงไม่แน่น / สูงไม่ถึง 1.10 ม.','!รอยต่อพื้นระเบียงกับผนังมีน้ำซึม','ประตูออกระเบียงเปิด-ปิดฝืด ซีลยางไม่แนบ','ท่อระบายน้ำระเบียงอุดตัน / ไม่มีตะแกรง','กระเบื้องพื้นระเบียงโพรง / แตก','ทำความสะอาดให้เรียบร้อย'],
+ back:['!ดินทรุดรอบบ้าน เกิดโพรงใต้พื้น','!พื้นหลังบ้านทรุดแยกจากตัวบ้าน','รางระบายน้ำรอบบ้านไม่ได้ระดับ น้ำขัง','บ่อพัก / ท่อระบายน้ำอุดตัน มีเศษปูน','ฝาบ่อพัก / ถังบำบัดติดตั้งไม่เรียบร้อย','ก๊อกน้ำซักล้างรั่ว / ไม่มีท่อระบายน้ำเครื่องซักผ้า','ปั๊มน้ำทำงานตัดต่อถี่ / มีเสียงดัง','!มิเตอร์น้ำหมุนขณะปิดก๊อกทุกจุด (มีน้ำรั่วในระบบ)','ผนังภายนอกมีคราบตะไคร่ / สีลอก','ผนังภายนอกมีรอยร้าวแตกลายงา','!ซิลิโคนวงกบหน้าต่างภายนอกไม่ครบ เสี่ยงน้ำซึม','ทำความสะอาดให้เรียบร้อย'],
+ water:['!ทดสอบขังน้ำพื้นห้องน้ำ พบน้ำซึมลงฝ้าชั้นล่าง','!ฉีดน้ำทดสอบหน้าต่าง พบน้ำซึมเข้าภายใน','!ฉีดน้ำทดสอบประตูกระจก พบน้ำซึมเข้าภายใน','!ทดสอบขังน้ำระเบียง พบน้ำซึมบริเวณรอยต่อ','!ทดสอบหลังคา พบน้ำซึมใต้หลังคา','!รอยต่อท่อใต้ซิงก์ / อ่างล้างหน้า ซึมเมื่อเปิดน้ำ','!ผนังภายนอกดูดซึมน้ำ เกิดคราบชื้นด้านใน'],
+ roof:['!กระเบื้องหลังคาแตก / เลื่อน','!ครอบสันหลังคาปูนไม่แน่น / แตกร้าว','!มีแสงลอดใต้หลังคา เสี่ยงน้ำรั่ว','ฉนวนกันความร้อนติดตั้งไม่ครบ / หลุด','โครงหลังคามีสนิม ไม่ได้ทาสีกันสนิม','รางน้ำฝนรั่วซึม / ลาดเอียงไม่พอ','ท่อลงรางน้ำหลุด / ไม่ต่อลงท่อระบาย','เชิงชาย / ปั้นลมเสียหาย ติดตั้งไม่แน่น','ไม่มีช่องเปิดขึ้นตรวจใต้หลังคา','!คราบน้ำรั่วบนแผ่นฝ้าใต้หลังคา'],
+ elec:['!ตู้ควบคุมไฟฟ้าไม่มีเครื่องตัดไฟรั่ว (RCBO/RCD)','!กดปุ่ม TEST เครื่องตัดไฟรั่วแล้วไม่ตัด','!สายดินไม่ได้ต่อลงหลักดิน','!ขั้วต่อสายในตู้ไฟหลวม','เบรกเกอร์ไม่ระบุวงจร','!ปลั๊กไม่มีสายดิน / ขั้วสลับ','สายไฟเดินลอยไม่ร้อยท่อ','หลอดไฟบางจุดไม่ติด','กระดิ่งไม่ทำงาน'],
+ plumb:['แรงดันน้ำอ่อน ตรวจสอบปั๊ม / ท่อ','!มิเตอร์น้ำหมุนขณะปิดก๊อกทุกจุด (มีน้ำรั่วในระบบ)','ท่อน้ำทิ้งระบายช้า มีเศษปูนอุดตัน','ท่อน้ำดีไม่มีการยึดตรึง','ถังเก็บน้ำ / ลูกลอยทำงานผิดปกติ','ไม่มีวาล์วเปิด-ปิดน้ำแยกโซน','!น้ำรั่วซึมบริเวณข้อต่อท่อ'],
+ general:SUG_IN
+};
+const CATS=[[/ทดสอบน้ำ|รั่วซึม/,'water'],[/ห้องน้ำ|ส้วม|สุขา|bath|toilet/i,'bath'],[/ครัว|kitchen/i,'kitchen'],[/ห้องนอน|bed/i,'bed'],[/บันได|stair/i,'stairs'],[/ระเบียง|balcon|ดาดฟ้า/i,'balcony'],[/หลังคา|roof/i,'roof'],[/ไฟฟ้า|ตู้ไฟ|electr/i,'elec'],[/ประปา|ปั๊ม|plumb/i,'plumb'],[/หน้าบ้าน|จอดรถ|รั้ว|ทางเข้า|garage/i,'front'],[/หลังบ้าน|รอบบ้าน|ซักล้าง|ภายนอก|สวน/,'back'],[/นั่งเล่น|โถง|รับแขก|อาหาร|ทานข้าว|ห้องพระ|ทำงาน|living/i,'living']];
+const roomCat=n=>(CATS.find(([re])=>re.test(n||''))||[0,'general'])[1];
+const sugList=cat=>(SUG[cat]||SUG.general).map(t=>t[0]==='!'?[t.slice(1),'MAJOR']:[t,'MINOR']);
+let sugQ='';
+function renderSug(){
+ if(!curRep)return;
+ const rm=findRoom($('mRoom').value)||edRoom,cat=roomCat(rm?.name);
+ const own=S.phrases.filter(p=>p.cat===cat).map(p=>[p.text,p.level,1]),seen=new Set(own.map(x=>x[0]));
+ let list=[...own,...sugList(cat).filter(x=>!seen.has(x[0]))];
+ const q=sugQ.trim();if(q)list=list.filter(x=>x[0].includes(q));
+ const cur=$('mDesc').value.split('\n').map(s=>s.trim());
+ $('mSugT').textContent=`💡 Defect ที่พบบ่อย — ${rm?.name||''}`;
+ $('mSug').innerHTML=list.map(x=>`<button type="button" class="sg ${x[1]} ${cur.includes(x[0])?'on':''}" data-t="${esc(x[0])}" data-l="${x[1]}">${x[2]?'⭐ ':''}${esc(x[0])}</button>`).join('')||'<span class="muted">ไม่พบรายการ</span>';
+}
+function pickSug(b){
+ const t=b.dataset.t;let lines=$('mDesc').value.split('\n').map(s=>s.trim()).filter(Boolean);
+ if(lines.includes(t))lines=lines.filter(l=>l!==t);
+ else{lines.push(t);if(b.dataset.l==='MAJOR'||lines.length===1)setSeg('mLevel',b.dataset.l)}
+ $('mDesc').value=lines.join('\n');renderSug();
+}
+
 /* ===== Defect modal ===== */
 let edRoom=null,edDef=null,tmpPhotos=[],mainIdx=0;
 const findRoom=id=>curRep.rooms.find(r=>r.id===id);
@@ -1393,9 +1438,9 @@ function openDefect(roomId,defId){
  edRoom=room;edDef=defId?room.defects.find(d=>d.id===defId):null;
  const d=edDef||{desc:'',level:'MINOR',status:'NOT PASS',photos:[]};
  $('mRoom').innerHTML=curRep.rooms.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join('');$('mRoom').value=room.id;
- renderPhraseSel();
+ renderPhraseSel();sugQ='';$('mSugQ').value='';
  $('mDesc').value=d.desc;setSeg('mLevel',d.level);setSeg('mStatus',d.status);
- tmpPhotos=[...d.photos];mainIdx=0;renderTmp();
+ tmpPhotos=[...d.photos];mainIdx=0;renderTmp();renderSug();
  const flat=flatDefs(),idx=edDef?flat.findIndex(x=>x.d===edDef):-1;
  $('mDel').classList.toggle('hidden',!edDef);$('mNext').classList.toggle('hidden',!edDef||idx>=flat.length-1);
  $('mTitle').textContent=edDef?`รายการ #${idx+1} จาก ${flat.length}`:`เพิ่มรายการ — ${room.name}`;
@@ -1411,7 +1456,7 @@ function saveDefect(next){
  if(next){const flat=flatDefs(),i=flat.findIndex(x=>x.d===obj),n=flat[i+1];if(n)openDefect(n.r.id,n.d.id);else toast('ครบทุกรายการแล้ว ✅')}
 }
 function delDefect(){if(!confirm('ลบรายการนี้?'))return;edRoom.defects.splice(edRoom.defects.indexOf(edDef),1);saveRepSoon();closeModal('mDefect');renderRooms()}
-function savePhrase(){const text=$('mDesc').value.trim();if(!text)return toast('พิมพ์รายละเอียดก่อน');if(S.phrases.some(p=>p.text===text))return toast('มีวลีนี้อยู่แล้ว');S.phrases.push({id:uid(),text,level:getSeg('mLevel')||'MINOR'});saveMeta();renderPhraseSel();toast('เก็บเป็นวลีที่ใช้บ่อยแล้ว ⭐')}
+function savePhrase(){const text=$('mDesc').value.trim();if(!text)return toast('พิมพ์รายละเอียดก่อน');if(S.phrases.some(p=>p.text===text))return toast('มีวลีนี้อยู่แล้ว');const rm=findRoom($('mRoom').value)||edRoom;S.phrases.push({id:uid(),text,level:getSeg('mLevel')||'MINOR',cat:roomCat(rm?.name)});saveMeta();renderPhraseSel();renderSug();toast('เก็บเป็นวลีที่ใช้บ่อยแล้ว ⭐')}
 async function addPhotosLocal(inp){const files=[...inp.files];inp.value='';if(!files.length)return;const st=tmpPhotos.length,ps=await processImages(files,fileItem);if(ps.length){tmpPhotos.push(...ps);mainIdx=st}renderTmp()}
 function addPhotoLink(){const l=prompt('วางลิงก์รูปจาก Google Drive\n(ไฟล์ต้องแชร์แบบ "ทุกคนที่มีลิงก์")');if(!l)return;const id=driveId(l);tmpPhotos.push(id?`https://lh3.googleusercontent.com/d/${id}=w1280`:l.trim());mainIdx=tmpPhotos.length-1;renderTmp()}
 async function addPhotosDrive(){try{const docs=await pickFromDrive();if(!docs.length)return;const st=tmpPhotos.length,ps=await processImages(docs,driveItem);if(ps.length){tmpPhotos.push(...ps);mainIdx=st}renderTmp()}catch(e){toast('⚠️ '+(e.message||e),5000)}}
@@ -1545,7 +1590,8 @@ async function importFile(inp){
  navigator.storage?.persist?.();
  document.querySelectorAll('[data-r]').forEach(el=>el.addEventListener('input',()=>{if(!curRep)return;curRep[el.dataset.r]=el.type==='number'?(+el.value||1):el.value;saveRepSoon();setHead()}));
  document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSeg(g.id,b.dataset.v)}));
- $('mPhrase').onchange=e=>{const p=S.phrases[e.target.value];if(!p)return;const cur=$('mDesc').value.trim();$('mDesc').value=cur?cur+'\n'+p.text:p.text;setSeg('mLevel',p.level);e.target.value=''};
+ $('mPhrase').onchange=e=>{const p=S.phrases[e.target.value];if(!p)return;const cur=$('mDesc').value.trim();$('mDesc').value=cur?cur+'\n'+p.text:p.text;setSeg('mLevel',p.level);e.target.value='';renderSug()};
+ $('mRoom').addEventListener('change',renderSug);$('mDesc').addEventListener('input',renderSug);
  const canAuto=()=>S.settings.cloudSync&&tokOk()&&!syncing;
  document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){flushRep();if(metaT)flushMeta();if(canAuto()&&localDirty)syncNow(true)}
