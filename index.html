@@ -292,6 +292,12 @@ details.card[open] summary::before{content:'▼ '}
 .cb.on.mj{color:#a3222b}.cb.on.mj i{background:#a3222b;border-color:#a3222b}
 .cb.on.mn{color:#a5741f}.cb.on.mn i{background:#b98a1c;border-color:#b98a1c}
 .c-area{margin-left:auto;font-size:12.5px;font-weight:700;color:#5b6270;white-space:nowrap}
+.pdd{position:relative}
+.pdd-b{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;font-family:inherit;font-size:16px;padding:9px 11px;border:1px solid #d1d5db;border-radius:10px;background:#fff;cursor:pointer;color:var(--ink)}
+.pdd-l{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:#fff;border:1px solid #d1d5db;border-radius:10px;box-shadow:0 8px 24px #0002;max-height:300px;overflow:auto;padding:4px}
+.pdd-i{display:block;width:100%;text-align:left;border:0;background:none;font-family:inherit;font-size:14.5px;line-height:1.4;padding:7px 9px;border-radius:7px;cursor:pointer;color:var(--ink)}
+.pdd-i:hover{background:#f3f4f6}
+.pdd-i b{font-size:12px;margin-right:4px}.pdd-i b.MAJOR{color:#dc3545}.pdd-i b.MINOR{color:#6b7280}
 .sugbox{margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#fafaf7}
 .sugbox small{font-size:11.5px}
 #mDefect .seg button{padding:7px}
@@ -610,7 +616,7 @@ details.card[open] summary::before{content:'▼ '}
   <div>
    <label style="margin-top:0">ห้อง / บริเวณ</label><select id="mRoom"></select>
    <label>รายละเอียด (DESCRIPTION OF DEFECT AND COMMENT)</label>
-   <select id="mPhrase"></select>
+   <div class="pdd" id="mPhraseBox"><button type="button" class="pdd-b" onclick="$('mPhrase').classList.toggle('hidden')"><span>— เลือกวลีที่ใช้บ่อย —</span><span>▾</span></button><div class="pdd-l hidden" id="mPhrase"></div></div>
    <textarea id="mDesc" rows="2" style="margin-top:6px;height:auto;min-height:0;resize:vertical;line-height:1.45;padding:6px 10px"></textarea>
    <div class="row" style="margin-top:4px"><button class="btn sm sec" onclick="savePhrase()">⭐ เก็บเป็นวลีที่ใช้บ่อย</button></div>
    <div class="sugbox"><div class="row between"><b id="mSugT" style="font-size:14px"></b><input id="mSugQ" placeholder="🔍 ค้นหา" style="width:150px;padding:5px 10px" oninput="sugQ=this.value;renderSug()"></div><div id="mSug" class="sugl" onclick="const b=event.target.closest('.sg');if(b)pickSug(b)"></div><small class="muted">แตะเพื่อเพิ่มลงรายละเอียด แตะอีกครั้งเพื่อเอาออก (เลือกได้หลายข้อ) · ⭐ = วลีที่คุณเก็บไว้สำหรับห้องประเภทนี้</small></div>
@@ -1442,7 +1448,7 @@ const findRoom=id=>curRep.rooms.find(r=>r.id===id);
 const flatDefs=()=>curRep.rooms.flatMap(r=>r.defects.map(d=>({r,d})));
 function setSeg(id,v){$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
 function getSeg(id){return $(id).querySelector('.on')?.dataset.v}
-function renderPhraseSel(){$('mPhrase').innerHTML='<option value="">— เลือกวลีที่ใช้บ่อย —</option>'+S.phrases.map((p,i)=>`<option value="${i}">[${p.level}] ${esc(p.text)}</option>`).join('')}
+function renderPhraseSel(){$('mPhrase').classList.add('hidden');$('mPhrase').innerHTML=S.phrases.map((p,i)=>`<button type="button" class="pdd-i" data-i="${i}"><b class="${p.level}">${p.level}</b> ${esc(p.text)}</button>`).join('')||'<div class="muted" style="padding:8px">ยังไม่มีวลี</div>'}
 function renderTmp(){
  if(mainIdx>=tmpPhotos.length)mainIdx=Math.max(0,tmpPhotos.length-1);
  $('mMain').innerHTML=tmpPhotos.length?`<img src="${esc(tmpPhotos[mainIdx])}" alt=""><span class="zoomhint">🔍 แตะเพื่อดูเต็มจอ</span>`:'<div class="empty">ยังไม่มีรูป<br><small>เพิ่มรูปจากปุ่มด้านล่าง</small></div>';
@@ -1607,7 +1613,8 @@ async function importFile(inp){
  navigator.storage?.persist?.();
  document.querySelectorAll('[data-r]').forEach(el=>el.addEventListener('input',()=>{if(!curRep)return;curRep[el.dataset.r]=el.type==='number'?(+el.value||1):el.value;saveRepSoon();setHead()}));
  document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSeg(g.id,b.dataset.v)}));
- $('mPhrase').onchange=e=>{const p=S.phrases[e.target.value];if(!p)return;const cur=$('mDesc').value.trim();$('mDesc').value=cur?cur+'\n'+p.text:p.text;setSeg('mLevel',p.level);e.target.value='';renderSug()};
+ $('mPhrase').onclick=e=>{const b=e.target.closest('.pdd-i');if(!b)return;const p=S.phrases[b.dataset.i];$('mPhrase').classList.add('hidden');if(!p)return;const cur=$('mDesc').value.trim();$('mDesc').value=cur?cur+'\n'+p.text:p.text;setSeg('mLevel',p.level);renderSug()};
+ document.addEventListener('click',e=>{if(!e.target.closest('#mPhraseBox'))$('mPhrase').classList.add('hidden')});
  $('mRoom').addEventListener('change',renderSug);$('mDesc').addEventListener('input',renderSug);
  const canAuto=()=>S.settings.cloudSync&&tokOk()&&!syncing;
  document.addEventListener('visibilitychange',()=>{
