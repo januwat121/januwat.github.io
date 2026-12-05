@@ -2,21 +2,32 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ตรวจบ้าน">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
 <title>Home Inspection – Defect Report</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
-:root{--ink:#111;--mut:#6b7280;--line:#e5e7eb;--bg:#f6f6f7;--own:#3b82f6;--friend:#a855f7;--r1:#fef9c3;--r2:#dcfce7;--hol:#fdecee;--major:#dc3545;--minor:#f59f00;--ok:#16a34a;--np:#6c757d;--pri:#0b5ed7;--dark:#0b3d91}
+:root{--ink:#111;--mut:#6b7280;--line:#e5e7eb;--bg:#f6f6f7;--own:#3b82f6;--friend:#a855f7;--r1:#fef9c3;--r2:#dcfce7;--hol:#fdecee;--major:#dc3545;--minor:#f59f00;--ok:#16a34a;--np:#6c757d;--pri:#0b5ed7;--dark:#0b3d91;
+ --tl:#3d7a70;--tl-d:#2c5a53;--tl-s:#e8f2ef;--sand:#faf6ef;--rl:#e6ecea;--rtx:#2d3a38;--rmut:#7b8986}
 *{box-sizing:border-box}
 body{margin:0;font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.top{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
 .top-h{display:flex;align-items:center;gap:10px;padding:12px 16px 8px;max-width:1000px;margin:auto}
 .top-h h1{font-size:21px;margin:0}
 .top-h small{color:var(--mut);display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acct{border:0;background:none;color:var(--mut);font-family:inherit;font-size:15px;cursor:pointer;white-space:nowrap;padding:6px 2px}
+.syncb{border:1px solid #d1d5db;background:#fff;border-radius:20px;font-family:inherit;font-size:13px;padding:5px 11px;cursor:pointer;white-space:nowrap;color:var(--ink)}
+.syncb.need{border-color:#f0d58a;background:#fff7e0}
+.syncb.err{border-color:#f3b4bd;background:#fdecee}
 .homeb{border:0;background:none;font-size:26px;cursor:pointer;padding:2px 4px}
 .backb{border:0;background:none;font-size:26px;cursor:pointer;padding:0 6px 0 0;color:#555}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:0 12px 10px;max-width:1000px;margin:auto;scrollbar-width:none}
@@ -143,7 +154,7 @@ details.card[open] summary::before{content:'▼ '}
 .dthumb,.nophoto{width:110px;height:82px;object-fit:cover;border-radius:8px;background:#eee;display:flex;align-items:center;justify-content:center;font-size:12px;color:#888}
 /* modal */
 .modal{position:fixed;inset:0;background:#000a;z-index:100;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:#fff;width:100%;max-width:620px;max-height:94vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
+.sheet{background:#fff;width:100%;max-width:620px;max-height:94vh;max-height:94dvh;overflow:auto;border-radius:16px 16px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .sheet.wide{max-width:1040px}
 @media(min-width:700px){.modal{align-items:center}.sheet{border-radius:16px}}
 .dm{display:grid;gap:14px}
@@ -164,60 +175,87 @@ details.card[open] summary::before{content:'▼ '}
 .lb{position:fixed;inset:0;background:#000;z-index:300;display:flex;align-items:center;justify-content:center}
 .lb img{max-width:100%;max-height:100%;object-fit:contain}
 .lb .x{position:fixed;top:12px;right:12px;background:#fff3;color:#fff;border:0;border-radius:50%;width:40px;height:40px;font-size:20px;cursor:pointer}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:30px;z-index:400;max-width:90%;text-align:center}
-/* ---------- REPORT ---------- */
-.rp{background:#fff;max-width:210mm;margin:auto;padding:18px;font-size:13px;border-radius:12px;border:1px solid var(--line)}
-.rp-head{display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(135deg,var(--dark),var(--pri));color:#fff;border-radius:12px;padding:14px 18px}
-.rp-brand{display:flex;align-items:center;gap:10px}
-.rp-logo{height:52px;max-width:120px;object-fit:contain;background:#fff;border-radius:8px;padding:4px}
-.rp-co{font-size:18px;font-weight:800}
-.rp-ct{font-size:12px;opacity:.85}
+.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:30px;z-index:400;max-width:90%;text-align:center}
+/* ---------- มือถือ ---------- */
+@media(max-width:640px){
+ .top-h{padding:10px 12px 6px;gap:6px}
+ .top-h h1{font-size:18px}
+ main{padding:10px 8px 70px}
+ .cal .d{min-height:66px;padding:2px}
+ .cal .n{font-size:12px;width:22px;height:22px}
+ .cal .wd{font-size:12px}
+ .ev{font-size:10.5px;padding:0 2px;border-left-width:3px}
+ .defect{grid-template-columns:22px 84px 1fr}
+ .dthumb,.nophoto{width:84px;height:64px}
+}
+/* ---------- REPORT (โทนเขียวเสจ อบอุ่น สบายตา) ---------- */
+#report{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.rp{background:#fff;max-width:210mm;min-width:680px;margin:auto;padding:24px;font-size:13px;color:var(--rtx);border-radius:14px;border:1px solid var(--line)}
+.rp-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:2px 2px 14px;border-bottom:2px solid var(--tl-s);position:relative}
+.rp-head:after{content:'';position:absolute;left:0;bottom:-2px;width:96px;height:2px;background:var(--tl);border-radius:2px}
+.rp-brand{display:flex;align-items:center;gap:12px}
+.rp-logo{height:56px;max-width:130px;object-fit:contain}
+.rp-co{font-size:19px;font-weight:800;color:var(--tl-d)}
+.rp-ct{font-size:12px;color:var(--rmut)}
 .rp-tt{text-align:right}
-.rp-title{font-size:20px;font-weight:800;letter-spacing:.5px}
-.rp-sub{font-size:12px;opacity:.85}
-.rp-round{display:inline-block;margin-top:4px;background:#fff;color:var(--dark);font-weight:700;border-radius:20px;padding:2px 12px;font-size:12px}
-.rp-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}
-.rp-info div{border:1px solid #dde3ec;border-radius:8px;padding:6px 10px;background:#f8fafd}
-.rp-info span{display:block;font-size:11px;color:#6b7280}
-.rp-info b{font-size:14px}
+.rp-title{font-size:19px;font-weight:800;letter-spacing:.8px;color:var(--tl-d)}
+.rp-sub{font-size:12.5px;color:var(--rmut)}
+.rp-round{display:inline-block;margin-top:6px;background:var(--tl-s);color:var(--tl-d);font-weight:700;border-radius:20px;padding:3px 14px;font-size:12.5px}
+.rp-info{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 12px}
+.rp-info div{background:var(--sand);border-radius:10px;padding:7px 12px}
+.rp-info span{display:block;font-size:11px;color:#8d8778}
+.rp-info b{font-size:14px;font-weight:600;color:var(--rtx)}
 .rp-sum{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
-.rp-sum .t{border:1px solid #dde3ec;border-top:4px solid var(--pri);border-radius:8px;padding:6px;text-align:center}
-.rp-sum .t b{display:block;font-size:24px;line-height:1.2;color:var(--pri)}
-.rp-sum .t span{font-size:11px;color:#555;font-weight:600}
-.rp-sum .ok{border-top-color:var(--ok)}.rp-sum .ok b{color:var(--ok)}
-.rp-sum .np{border-top-color:var(--np)}.rp-sum .np b{color:var(--np)}
-.rp-sum .mj{border-top-color:var(--major)}.rp-sum .mj b{color:var(--major)}
-.rp-sum .mn{border-top-color:var(--minor)}.rp-sum .mn b{color:#c77c00}
-.rp-note{background:#f8fafd;border-left:4px solid var(--pri);border-radius:6px;padding:8px 12px;margin-bottom:12px}
-.rp-note a{color:var(--pri)}
-.rp-tbl{width:100%;border-collapse:collapse;table-layout:fixed}
-.rp-tbl th{background:var(--dark);color:#fff;font-size:11.5px;padding:7px 4px;border:1px solid var(--dark);line-height:1.25}
-.rp-tbl td{border:1px solid #dde3ec;padding:6px;vertical-align:middle;overflow-wrap:anywhere}
+.rp-sum .t{border-radius:12px;padding:9px 6px;text-align:center;background:var(--tl-s)}
+.rp-sum .t b{display:block;font-size:24px;line-height:1.15;font-weight:800;color:var(--tl-d)}
+.rp-sum .t span{font-size:11px;color:#5b6866;font-weight:600;letter-spacing:.3px}
+.rp-sum .ok{background:#e8f3eb}.rp-sum .ok b{color:#3b7d52}
+.rp-sum .np{background:#eef1f4}.rp-sum .np b{color:#5d6b78}
+.rp-sum .mj{background:#f8e9e5}.rp-sum .mj b{color:#b35a4a}
+.rp-sum .mn{background:#fbf2df}.rp-sum .mn b{color:#a5741f}
+.rp-prog{margin:0 2px 14px}
+.rp-prog-t{display:flex;justify-content:space-between;font-size:12px;color:#5b6866;margin-bottom:5px}
+.rp-bar{height:8px;background:#edf1ef;border-radius:8px;overflow:hidden}
+.rp-bar i{display:block;height:100%;background:linear-gradient(90deg,#8cc0a4,#4f9a78);border-radius:8px}
+.rp-note{background:var(--sand);border-radius:10px;padding:9px 14px;margin-bottom:14px;line-height:1.65}
+.rp-note a{color:var(--tl)}
+.rp-tbl{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.rp-tbl tr.hd th{background:var(--tl-s);color:var(--tl-d);font-size:11.5px;font-weight:700;padding:8px 4px;line-height:1.25;letter-spacing:.2px}
+.rp-tbl tr.hd th:first-child{border-radius:10px 0 0 10px}
+.rp-tbl tr.hd th:last-child{border-radius:0 10px 10px 0}
+.rp-tbl td{border-bottom:1px solid var(--rl);padding:7px 6px;vertical-align:middle;overflow-wrap:anywhere}
 .rp-tbl tr{break-inside:avoid;page-break-inside:avoid}
-.rp-tbl tr.area td{background:#e8f0fe;color:var(--dark);font-weight:700;font-size:14px;border-left:5px solid var(--pri);padding:6px 10px}
-.rp-tbl tr.area small{font-weight:400;color:#555}
-.rp-tbl td.c-img{padding:3px}
-.pg{display:grid;gap:3px;height:60mm}
-.pg img{width:100%;height:100%;min-height:0;object-fit:cover;border-radius:4px;display:block}
+.rp-tbl tr.area td{color:var(--tl-d);font-weight:700;font-size:14.5px;padding:16px 4px 6px;border-bottom:1.5px solid #bcd6ce}
+.rp-tbl tr.area td:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tl);margin-right:8px;vertical-align:2px}
+.rp-tbl tr.area{break-after:avoid;page-break-after:avoid}
+.rp-tbl tr.area small{font-weight:400;color:var(--rmut)}
+.rp-tbl td.c-img{padding:5px 4px}
+.pg{display:grid;gap:3px;height:58mm}
+.pg img{width:100%;height:100%;min-height:0;object-fit:cover;border-radius:6px;display:block}
 .pg.n2{grid-template-columns:1fr 1fr}
 .pg.n3,.pg.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
 .pg.n3 img:first-child{grid-row:span 2}
-.pg.none{display:flex;align-items:center;justify-content:center;background:#f3f4f6;color:#9ca3af;border-radius:4px}
+.pg.none{display:flex;align-items:center;justify-content:center;background:#f4f6f5;color:#a7b0ad;border-radius:6px}
 .c-no,.c-st,.c-lv{text-align:center}
-.no{display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--pri);color:#fff;font-weight:700;align-items:center;justify-content:center}
-.c-desc{font-size:14px;line-height:1.5;white-space:pre-line}
-.pill{display:inline-block;padding:4px 8px;border-radius:20px;color:#fff;font-weight:700;font-size:11px;white-space:nowrap}
-.pill.MAJOR{background:var(--major)}.pill.MINOR{background:var(--minor)}.pill.PASS{background:var(--ok)}.pill.NOTPASS{background:var(--np)}
+.no{display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--tl-s);color:var(--tl-d);font-weight:700;align-items:center;justify-content:center}
+.c-desc{font-size:13.5px;line-height:1.6;white-space:pre-line;color:var(--rtx)}
+.pill{display:inline-block;padding:3px 9px;border-radius:20px;font-weight:700;font-size:10.5px;white-space:nowrap;border:1px solid}
+.pill.MAJOR{background:#f8e9e5;color:#ad4f3e;border-color:#eecdc5}
+.pill.MINOR{background:#fbf2df;color:#966914;border-color:#efdcb2}
+.pill.PASS{background:#e8f3eb;color:#2f7a4a;border-color:#c7e3d0}
+.pill.NOTPASS{background:#eef1f4;color:#5d6b78;border-color:#d8dee4}
 .rp-tbl .sp{display:none}
-.rp-sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;padding-top:14mm;text-align:center;break-inside:avoid;page-break-inside:avoid}
-.rp-sign .ln{border-bottom:1px dotted #333;height:16mm;margin-bottom:6px}
-.rp-foot{text-align:center;color:#9ca3af;font-size:11px;margin-top:8mm}
+.rp-sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;padding-top:14mm;text-align:center;break-inside:avoid;page-break-inside:avoid;color:var(--rmut)}
+.rp-sign b{color:var(--rtx)}
+.rp-sign .ln{border-bottom:1px solid #c5d2ce;height:16mm;margin-bottom:6px}
+.rp-foot{text-align:center;color:#a3aeab;font-size:11px;margin-top:8mm}
 @media print{
  @page{size:A4;margin:0}
  body{background:#fff}
  .noprint{display:none!important}
  main{padding:0;max-width:none}
- .rp{max-width:none;margin:0;padding:10mm 10mm 0;border-radius:0;border:0}
+ #report{overflow:visible}
+ .rp{max-width:none;min-width:0;margin:0;padding:10mm 10mm 0;border-radius:0;border:0}
  .rp-tbl thead{display:table-header-group}.rp-tbl tfoot{display:table-footer-group}
  .rp-tbl .sp{display:table-row}
  .rp-tbl .sp td{height:10mm;border:0!important;background:#fff!important;padding:0}
@@ -229,6 +267,7 @@ details.card[open] summary::before{content:'▼ '}
  <div class="top-h">
   <button class="backb hidden" id="backBtn" onclick="goBack()">←</button>
   <div class="flex1" style="min-width:0"><h1 id="hTitle">ตารางงาน</h1><small id="hSub"></small></div>
+  <button class="syncb hidden" id="syncHd" onclick="syncNow()"></button>
   <button class="acct hidden" id="acctBtn" onclick="acctClick()"></button>
   <button class="homeb hidden" id="homeBtn" onclick="go('jobs')" title="หน้าแรก">🏠</button>
  </div>
@@ -353,6 +392,15 @@ details.card[open] summary::before{content:'▼ '}
   </div>
 
   <div class="card">
+   <h3>🔄 ใช้งานหลายเครื่อง (PC ↔ มือถือ)</h3>
+   <p class="muted">เก็บข้อมูลทั้งหมด (งาน วันหยุด รายงาน รูป และการตั้งค่า) ไว้ในพื้นที่ซ่อนของแอปใน Google Drive ของคุณ ทุกเครื่องที่เข้าสู่ระบบด้วยบัญชี Google เดียวกันจะเห็นข้อมูลชุดเดียวกัน และอัปเดตให้อัตโนมัติ</p>
+   <label class="chk"><input type="checkbox" id="sCloudSync" onchange="saveSettings(true);setSyncUI();if(this.checked)syncNow()"> 🔄 เปิดซิงก์ข้อมูลข้ามเครื่อง</label>
+   <div class="li" style="margin-top:4px"><span class="li-t" id="syncStat"></span><button class="btn sm" onclick="syncNow()">ซิงก์ตอนนี้</button></div>
+   <p class="muted">ตั้งค่ามือถือเร็วๆ: กดปุ่มด้านล่าง แล้วส่งลิงก์ให้ตัวเองทาง LINE เปิดลิงก์บนมือถือ ระบบจะใส่ Client ID / API Key / App ID ให้เอง แล้วกด ☁️ ซิงก์ มุมขวาบน</p>
+   <button class="btn sec" onclick="copySetupLink()">📲 คัดลอกลิงก์ตั้งค่าสำหรับมือถือ</button>
+  </div>
+
+  <div class="card">
    <h3>ผู้ตรวจ</h3>
    <p class="muted">ชื่อ เลขทะเบียน กว. และเบอร์โทร จะแสดงในหัวรายงานและช่องเซ็นชื่อ</p>
    <div class="grid"><div><label>ชื่อ</label><input id="aInsName"></div><div><label>เลขทะเบียน กว.</label><input id="aInsLic"></div><div><label>เบอร์โทร</label><input id="aInsTel" type="tel"></div></div>
@@ -388,7 +436,7 @@ details.card[open] summary::before{content:'▼ '}
 
   <div class="card">
    <h3>สำรองข้อมูล</h3>
-   <p class="muted">ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้ แนะนำให้สำรองเป็นประจำ และใช้ไฟล์สำรองย้ายข้อมูลไปเครื่องอื่น</p>
+   <p class="muted">ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้ (และใน Google Drive ถ้าเปิดซิงก์) แนะนำให้สำรองเป็นประจำ</p>
    <div class="row">
     <button class="btn" onclick="exportZip()">💾 ดาวน์โหลด ZIP (แนะนำ)</button>
     <button class="btn sec" onclick="exportAll()">💾 ดาวน์โหลด JSON</button>
@@ -538,6 +586,7 @@ const money=n=>(+n||0).toLocaleString('en-US');
 const thDate=d=>d?new Date(d+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}):'-';
 const thShort=d=>d?new Date(d+'T00:00:00').toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short',year:'2-digit'}):'ยังไม่นัด';
 const fmtTS=ts=>{const d=new Date(ts);return `${d.getDate()}/${d.getMonth()+1}/${be(d.getFullYear())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`};
+const hhmm=ts=>{const d=new Date(ts);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
 const startTime=s=>{const r=String(s||'').match(/(\d{1,2})[:.](\d{2})/);return r?`${pad(r[1])}:${r[2]}`:''};
 const endTime=s=>{const r=[...String(s||'').matchAll(/(\d{1,2})[:.](\d{2})/g)][1];return r?`${pad(r[1])}:${r[2]}`:''};
 const fileSafe=s=>String(s).replace(/[\/\\:*?"<>|]/g,'-');
@@ -577,7 +626,7 @@ const BASE_ROOMS=['หน้าบ้าน','ที่จอดรถ','โถ�
 const BASE_PHRASES=[['ผนังสีเลอะ สีด่าง ผิวไม่เรียบ มุมเลื้อย มีรอยร้าวผิว','MINOR'],['เก็บงานสีฝ้าเพดาน กันขอบฝ้า-ผนังให้เรียบร้อย','MINOR'],['กระเบื้องบิ่น แก้ไขให้เรียบร้อย','MINOR'],['วงกบเลอะเปื้อน สีด่าง เป็นรอย เก็บงานประกอบวงกบให้เรียบร้อย','MINOR'],['วงกบไม่แนบผนัง','MINOR'],['กระเบื้องโพรง เคาะแล้วมีเสียงกลวง','MAJOR'],['ยาแนวไม่เต็ม ไม่เรียบร้อย','MINOR'],['ประตูปิดไม่สนิท ฝืด ปรับบานให้เรียบร้อย','MINOR'],['หน้าต่างปิดไม่สนิท ซิลิโคนไม่เรียบร้อย','MINOR'],['ปลั๊ก/สวิตช์ติดตั้งไม่แนบผนัง','MINOR'],['ปลั๊กไม่มีสายดิน / ขั้วสลับ','MAJOR'],['มีน้ำรั่วซึม','MAJOR'],['พื้นห้องน้ำน้ำขัง ระบายน้ำไม่ดี','MAJOR'],['สุขภัณฑ์ติดตั้งไม่แน่น ซิลิโคนไม่เรียบร้อย','MINOR'],['รางน้ำ / ท่อระบายน้ำไม่เรียบร้อย','MINOR'],['ทำความสะอาดให้เรียบร้อย','MINOR']];
 const BASE_TIMES=['08:00 - 10:00','10:00 - 12:00','12:00 - 14:00','13:00 - 15:00','14:00 - 16:00','16:00 - 18:00','18:00 - 20:00'];
 const BASE_WEATHER=['แจ่มใส','มีเมฆบางส่วน','มีเมฆมาก','มีเมฆมาก / ครึ้ม','ฝนตกปรอยๆ','ฝนตกหนัก'];
-const DEF_SET={company:'purehomecheck',phone:'',logo:'',showDate:false,showTime:false,showWeather:true,apiKey:'',clientId:'',appId:'',useTasks:false,useCal:false,holCal:false,autoFolder:false,autoBackup:false,rootFolderId:'',lastSource:'friend'};
+const DEF_SET={company:'purehomecheck',phone:'',logo:'',showDate:false,showTime:false,showWeather:true,apiKey:'',clientId:'',appId:'',useTasks:false,useCal:false,holCal:false,autoFolder:false,autoBackup:false,cloudSync:false,rootFolderId:'',lastSource:'friend'};
 function fresh(){return{v:3,account:'',settings:{...DEF_SET},inspectors:[],phrases:BASE_PHRASES.map(([text,level])=>({id:uid(),text,level})),rooms:[...BASE_ROOMS],times:[...BASE_TIMES],weathers:[...BASE_WEATHER],holidays:[],jobs:[],repIndex:[],gTrash:[]}}
 function normalize(s){const f=fresh(),o={...f,...s};o.settings={...DEF_SET,...(s.settings||{})};o.account=s.account||'';['inspectors','phrases','rooms','times','weathers','holidays','jobs','repIndex','gTrash'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=f[k]});return o}
 let S=fresh();
@@ -590,17 +639,19 @@ const DB={db:null,
  del(k){return new Promise((res,rej)=>{const t=this.db.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 };
 let metaT=null;
-function saveMeta(){clearTimeout(metaT);metaT=setTimeout(flushMeta,300)}
+function saveMeta(){clearTimeout(metaT);metaT=setTimeout(flushMeta,300);markDirty()}
 function flushMeta(){clearTimeout(metaT);metaT=null;return DB.set('meta',S).catch(e=>toast('⚠️ บันทึกไม่สำเร็จ: '+e.message,5000))}
 
 /* ===== รายงาน (เก็บแยกทีละฉบับ) ===== */
-let curRep=null,repT=null;
+let curRep=null,repT=null,repP=null;
 const repTitle=r=>`รายการตรวจครั้งที่ ${r.round||1} โครงการ${r.project||'-'} บ้านเลขที่ ${r.house||'-'} ${r.customer||''}${r.code?` (${r.code})`:''}`.trim();
 const idxOf=r=>({id:r.id,jobId:r.jobId,title:repTitle(r),updated:r.updated,backedAt:r.backedAt||0,project:r.project,house:r.house,round:+r.round||1});
 const repDirty=r=>!(r.backedAt>=r.updated);
 async function putRep(r){r.updated=Date.now();await DB.set('rep:'+r.id,r);const i=S.repIndex.findIndex(x=>x.id===r.id),e=idxOf(r);if(i<0)S.repIndex.push(e);else S.repIndex[i]=e;saveMeta()}
-function saveRepSoon(){clearTimeout(repT);repT=setTimeout(()=>{repT=null;putRep(curRep).catch(e=>toast('⚠️ บันทึกไม่สำเร็จ: '+e.message,5000))},400)}
-function flushRep(){if(repT&&curRep){clearTimeout(repT);repT=null;return putRep(curRep)}}
+// จำรายงานที่รอบันทึกไว้ (แก้บั๊ก: ลบ/นำเข้ารายงานระหว่างรอบันทึก แล้วรายงานโผล่กลับมาหรือ error)
+function saveRepSoon(){if(!curRep)return;repP=curRep;clearTimeout(repT);repT=setTimeout(()=>{repT=null;putRep(repP).catch(e=>toast('⚠️ บันทึกไม่สำเร็จ: '+e.message,5000))},400)}
+function flushRep(){if(repT){clearTimeout(repT);repT=null;return putRep(repP)}}
+function dropRepSave(id){if(repT&&(!id||repP?.id===id)){clearTimeout(repT);repT=null}}
 function repFromJob(j){return{id:uid(),jobId:j?.id||'',code:j?.code||'',project:j?.project||'',house:j?.house||'',customer:j?.customer||'',round:+j?.round||1,date:j?.date||todayStr(),timeSlot:j?.timeSlot||'',weather:'',inspectorId:j?.inspectorId||S.inspectors[0]?.id||'',driveFolder:j?.driveFolder||'',notes:'',links:[],rooms:[],updated:Date.now(),backedAt:0,backupId:''}}
 
 /* ===== งาน ===== */
@@ -663,7 +714,7 @@ function dayLabel(d){const t=todayStr(),tm=new Date();tm.setDate(tm.getDate()+1)
 function renderJobs(){
  const t=todayStr(),q=$('jobQ').value.trim().toLowerCase();
  $('jobFil').innerHTML=FIL.map(([k,l])=>`<button class="${k===jobFil?'on':''}" onclick="jobFil='${k}';renderJobs()">${l}</button>`).join('');
- const sb=$('syncBtn');sb.classList.toggle('hidden',!gOn());const p=pendingG();sb.textContent=p?`☁️ ซิงก์ Google (${p})`:'☁️ ซิงก์ Google ✓';
+ const sb=$('syncBtn');sb.classList.toggle('hidden',!gOn());const p=pendingG();sb.textContent=p?`📅 ส่งเข้า Google (${p})`:'📅 Google ✓';
  let js=S.jobs.filter(j=>({active:!j.done,today:j.date===t,locks:j.lockOnly||j.locked,unpaid:!j.paid&&!j.lockOnly,done:j.done,all:true})[jobFil]);
  if(q)js=js.filter(j=>[j.code,j.project,j.house,j.customer,j.custPhone,j.lockOnly?'ล็อคคิว':''].join(' ').toLowerCase().includes(q));
  const desc=jobFil==='done'||jobFil==='all';
@@ -680,7 +731,7 @@ function lockCard(j){
   <button onclick="fillLock('${j.id}')">📋 แปะข้อความ LINE</button>
   <button onclick="openJobModal('${j.id}',{locked:false})">✏️ กรอกรายละเอียด</button>
   <button onclick="openMove('${j.id}')">⏩ เลื่อน</button>
-  ${gOn()&&needSync(j)?`<button onclick="syncOne('${j.id}')">☁️ ซิงก์ Google</button>`:''}
+  ${gOn()&&needSync(j)?`<button onclick="syncOne('${j.id}')">📅 ส่งเข้า Google</button>`:''}
   <button class="x" onclick="cancelLock('${j.id}')">✕ ยกเลิกคิว</button>
  </div></div>`;
 }
@@ -705,7 +756,7 @@ function jobCard(j){
   <button onclick="jobFolder('${j.id}')">📁 ${j.driveFolder?'เปิดโฟลเดอร์':'โฟลเดอร์'}</button>
   <button onclick="jobReport('${j.id}')">📄 ${hasRep?'เปิดรายงาน':'สร้างรายงาน'}</button>
   ${s.useCal?'':`<button onclick="gcalJob('${j.id}')">📅 Calendar</button>`}
-  ${gOn()?`<button onclick="syncOne('${j.id}')">☁️ ${needSync(j)?'ซิงก์ Google':'ซิงก์แล้ว ✓'}</button>`:''}
+  ${gOn()?`<button onclick="syncOne('${j.id}')">📅 ${needSync(j)?'ส่งเข้า Google':'Google ✓'}</button>`:''}
   ${map?`<a href="${esc(map)}" target="_blank" rel="noopener">📍 แผนที่</a>`:''}
   <button class="x" onclick="delJob('${j.id}')">🗑 ลบ</button>
  </div></div>`;
@@ -740,7 +791,7 @@ function fixYear(y){if(!y)return 0;y=+y;if(y<100)return y>=50?y+1957:2000+y;retu
 function mkDate(d,m,y){d=+d;m=+m;if(!(d>=1&&d<=31&&m>=1&&m<=12))return'';let yy=fixYear(y);if(!yy){const n=new Date();yy=n.getFullYear();if(new Date(yy,m-1,d)<new Date(n.getFullYear(),n.getMonth(),n.getDate()-30))yy++}const dt=new Date(yy,m-1,d);return dt.getMonth()===m-1?ymd(dt):''}
 function parseRawText(text){
  const o={},notes=[];
- const L=text.replace(/\r/g,'').split('\n').map(s=>s.replace(/[ \t\u00a0]+/g,' ').trim()).filter(Boolean);
+ const L=text.replace(/\r/g,'').split('\n').map(s=>s.replace(/[ \t ]+/g,' ').trim()).filter(Boolean);
  const num=s=>+String(s).replace(/[^\d]/g,'')||0;
  const hm=(h,m)=>{h=+h;m=+(m||0);return h<=23&&m<60?`${pad(h)}:${pad(m)}`:''};
  const slot=(s,e)=>e?(S.times.find(t=>startTime(t)===s&&endTime(t)===e)||`${s} - ${e}`):(S.times.find(t=>startTime(t)===s)||s);
@@ -750,15 +801,15 @@ function parseRawText(text){
  for(let i=0;i<L.length;i++)L[i]=L[i].replace(/https?:\/\/\S+/g,u=>{if(/maps|goo\.gl/i.test(u)&&!o.location)o.location=u;else if(/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders/.test(u)&&!o.driveFolder)o.driveFolder=u;else notes.push(u);return ' '}).trim();
  // เบอร์โทร
  take(/(^|[^\d])(0\d{1,2}[- ]?\d{3}[- ]?\d{3,4})(?!\d)/,m=>{o.custPhone=m[2].replace(/\D/g,'');return m[1]+' '});
+ // ครั้งที่ / แพ็กเกจ (ต้องมาก่อนบ้านเลขที่ ไม่งั้น "ตรวจบ้าน 2 ครั้ง" จะกลายเป็นบ้านเลขที่ 2)
+ take(/(?:ตรวจ\s*)?(?:ครั้งที่|รอบที่|รอบ)\s*(\d+)/,m=>{o.round=+m[1]});
+ take(/ตรวจ(?:บ้าน)?\s*(\d+)\s*ครั้ง(?!ที่)/,m=>{notes.push(`แพ็กเกจตรวจ ${m[1]} ครั้ง`)});
  // บ้านเลขที่
- take(/(?:บ้านเลขที่|เลขที่บ้าน|เลขที่|ห้องเลขที่|ห้อง|ยูนิต|unit|แปลงที่|แปลง|บ้าน)\s*[:：.]?\s*(\d[\dA-Za-z\/\-]*)/i,m=>{o.house=m[1]});
+ take(/(?:บ้านเลขที่|เลขที่บ้าน|เลขที่|ห้องเลขที่|ห้อง|ยูนิต|unit|แปลงที่|แปลง|บ้าน)\s*[:：.]?\s*(\d[\dA-Za-z\/\-]*)(?![\d\s]*ครั้ง)/i,m=>{o.house=m[1]});
  // ค่าผู้ช่วย / ค่าตรวจ
  take(/(?:ค่า)?ผู้ช่วย\s*[:：]?\s*([\d,]+)\s*(?:บาท|฿|บ\.)?/,m=>{o.assistFee=num(m[1])});
  take(/(?:ราคา|ค่าตรวจ|ค่าบริการ|ค่าจ้าง|ค่างาน)\s*[:：]?\s*฿?\s*([\d,]+)\s*(?:บาท|฿|บ\.|\.-)?/,m=>{o.fee=num(m[1])})
  ||take(/฿\s*([\d,]{3,})|([\d,]{3,})\s*(?:บาท|฿|บ\.|\.-)/,m=>{o.fee=num(m[1]||m[2])});
- // ครั้งที่ / แพ็กเกจ
- take(/(?:ตรวจ\s*)?(?:ครั้งที่|รอบที่|รอบ)\s*(\d+)/,m=>{o.round=+m[1]});
- take(/ตรวจ\s*(\d+)\s*ครั้ง(?!ที่)/,m=>{notes.push(`แพ็กเกจตรวจ ${m[1]} ครั้ง`)});
  // วันที่
  for(const [p,mo] of THM){if(take(new RegExp(`(^|[^\\d])(\\d{1,2})\\s*(?:${p})\\s*(\\d{4}|\\d{2}(?!\\d))?`),m=>{const d=mkDate(m[2],mo,m[3]);if(!d)return false;o.date=d;return m[1]+' '}))break}
  if(!o.date)take(/(^|[^\d\/])(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{2,4})(?!\d)/,m=>{const d=mkDate(m[2],m[3],m[4]);if(!d)return false;o.date=d;return m[1]+' '});
@@ -823,7 +874,7 @@ function saveJob(){
  const d={};JF.forEach(f=>{const el=$('j_'+f);d[f]=el.type==='checkbox'?el.checked:el.type==='number'?(+el.value||0):el.value.trim()});
  if(!d.round)d.round=1;
  if(!d.project&&!d.house&&!d.customer)return toast('ใส่โครงการ บ้านเลขที่ หรือชื่อลูกค้าอย่างน้อย 1 ช่อง');
- let j;if(edJobId){j=getJob(edJobId);Object.assign(j,d);j.lockOnly=false}else{j={...jobBase(),...d};S.jobs.push(j)}
+ let j;if(edJobId){j=getJob(edJobId);if(!j)return toast('ไม่พบงานนี้แล้ว (อาจถูกลบจากอีกเครื่อง)');Object.assign(j,d);j.lockOnly=false}else{j={...jobBase(),...d};S.jobs.push(j)}
  if(!j.code&&j.date)j.code=autoCode(j);
  closeModal('mJob');autoG(j,true);
  if(view==='add'){addTarget=null;$('rawText').value='';jobFil='active';go('jobs')}else rerender();
@@ -832,7 +883,7 @@ function saveJob(){
 function nextRound(id){const j=getJob(id);openJobModal(null,{project:j.project,house:j.house,customer:j.customer,custPhone:j.custPhone,source:j.source,fee:j.fee,assistFee:j.assistFee,inspectorId:j.inspectorId,location:j.location,driveFolder:j.driveFolder,timeSlot:'',round:(+j.round||1)+1})}
 let mvId=null;
 function openMove(id){mvId=id;fillDatalists();const j=getJob(id);$('mvInfo').textContent=`${j.lockOnly?'🔒 คิวที่ล็อคไว้':`${j.code} ${j.project} ${j.house}`} — เดิม: ${thShort(j.date)} ${j.timeSlot||''}`;$('mvDate').value=j.date||'';$('mvTime').value=j.timeSlot||'';openModal('mMove')}
-function saveMove(){const j=getJob(mvId),nd=$('mvDate').value;if(!nd)return toast('เลือกวันที่ใหม่');j.date=nd;j.timeSlot=$('mvTime').value.trim();closeModal('mMove');autoG(j,true);rerender();toast(S.settings.useCal?'เลื่อนนัดแล้ว':'เลื่อนนัดแล้ว — ถ้าเคยลง Google Calendar ไว้ อย่าลืมแก้ที่นั่นด้วย',4000)}
+function saveMove(){const j=getJob(mvId),nd=$('mvDate').value;if(!j)return closeModal('mMove');if(!nd)return toast('เลือกวันที่ใหม่');j.date=nd;j.timeSlot=$('mvTime').value.trim();closeModal('mMove');autoG(j,true);rerender();toast(S.settings.useCal?'เลื่อนนัดแล้ว':'เลื่อนนัดแล้ว — ถ้าเคยลง Google Calendar ไว้ อย่าลืมแก้ที่นั่นด้วย',4000)}
 
 /* ----- ข้อความสำหรับ Calendar / Tasks ----- */
 const jobTitle=j=>j.lockOnly&&!j.project?'ล็อคคิวไว้':`${j.code?j.code+' ':''}ตรวจบ้านครั้งที่ ${j.round} ${j.project} ${j.house} ${j.customer}`.trim();
@@ -849,30 +900,36 @@ function gcalJob(id){
 }
 
 /* ===== Google: Login ===== */
-const SC_DRIVE='https://www.googleapis.com/auth/drive.file',SC_EMAIL='https://www.googleapis.com/auth/userinfo.email',SC_TASKS='https://www.googleapis.com/auth/tasks',SC_CAL='https://www.googleapis.com/auth/calendar.events';
-let tok={t:null,exp:0,scope:''};
-function needScopes(){const s=S.settings,a=[SC_DRIVE,SC_EMAIL];if(s.useTasks)a.push(SC_TASKS);if(s.useCal||s.holCal)a.push(SC_CAL);return a}
+const SC_DRIVE='https://www.googleapis.com/auth/drive.file',SC_EMAIL='https://www.googleapis.com/auth/userinfo.email',SC_TASKS='https://www.googleapis.com/auth/tasks',SC_CAL='https://www.googleapis.com/auth/calendar.events',SC_APPDATA='https://www.googleapis.com/auth/drive.appdata';
+let tok={t:null,exp:0,scope:''},tokP=null;
+function needScopes(){const s=S.settings,a=[SC_DRIVE,SC_EMAIL];if(s.useTasks)a.push(SC_TASKS);if(s.useCal||s.holCal)a.push(SC_CAL);if(s.cloudSync)a.push(SC_APPDATA);return a}
 const tokOk=()=>!!tok.t&&Date.now()<tok.exp&&needScopes().every(x=>(tok.scope||'').split(' ').includes(x));
 function clearTok(){tok={t:null,exp:0,scope:''};try{localStorage.removeItem('gtok')}catch{}}
-function getToken(){return new Promise((res,rej)=>{
- const s=S.settings;
- if(!s.clientId)return rej(new Error('ยังไม่ได้ใส่ OAuth Client ID (ไปที่ ⚙️ ตั้งค่า)'));
- if(!window.google?.accounts?.oauth2)return rej(new Error('โหลด Google ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรช'));
- if(tokOk())return res(tok.t);
- const sc=needScopes();
- const cfg={client_id:s.clientId,scope:sc.join(' '),
-  callback:r=>{
-   if(r.error)return rej(new Error(r.error));
-   const must=sc.filter(x=>x!==SC_EMAIL);
-   if(!google.accounts.oauth2.hasGrantedAllScopes(r,...must))return rej(new Error('ยังไม่ได้ติ๊กอนุญาตครบทุกสิทธิ์ กดใหม่แล้วติ๊กให้ครบทุกช่อง'));
-   tok={t:r.access_token,exp:Date.now()+(r.expires_in-60)*1000,scope:sc.join(' ')};
-   try{localStorage.setItem('gtok',JSON.stringify(tok))}catch{}
-   if(!S.account)fetchEmail();
-   res(tok.t)},
-  error_callback:e=>rej(new Error(e.type==='popup_closed'?'ปิดหน้าต่างล็อกอินก่อนเสร็จ':e.type==='popup_failed_to_open'?'เบราว์เซอร์บล็อกป๊อปอัป กรุณาอนุญาตป๊อปอัป':(e.message||e.type)))};
- if(S.account)cfg.hint=S.account;
- google.accounts.oauth2.initTokenClient(cfg).requestAccessToken({prompt:''});
-})}
+// แก้บั๊ก: เรียกหลายจุดพร้อมกันจะเปิดหน้าต่างล็อกอินซ้อนกันหลายอัน — ตอนนี้ใช้คำขอเดียวร่วมกัน
+function getToken(){
+ if(tokOk())return Promise.resolve(tok.t);
+ if(tokP)return tokP;
+ tokP=new Promise((res,rej)=>{
+  const s=S.settings;
+  if(!s.clientId)return rej(new Error('ยังไม่ได้ใส่ OAuth Client ID (ไปที่ ⚙️ ตั้งค่า)'));
+  if(!window.google?.accounts?.oauth2)return rej(new Error('โหลด Google ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรช'));
+  const sc=needScopes(),timer=setTimeout(()=>rej(new Error('หมดเวลาเข้าสู่ระบบ ลองใหม่อีกครั้ง')),180000);
+  const cfg={client_id:s.clientId,scope:sc.join(' '),
+   callback:r=>{
+    clearTimeout(timer);
+    if(r.error)return rej(new Error(r.error));
+    const must=sc.filter(x=>x!==SC_EMAIL);
+    if(!google.accounts.oauth2.hasGrantedAllScopes(r,...must))return rej(new Error('ยังไม่ได้ติ๊กอนุญาตครบทุกสิทธิ์ กดใหม่แล้วติ๊กให้ครบทุกช่อง'));
+    tok={t:r.access_token,exp:Date.now()+(r.expires_in-60)*1000,scope:sc.join(' ')};
+    try{localStorage.setItem('gtok',JSON.stringify(tok))}catch{}
+    if(!S.account)fetchEmail();
+    res(tok.t);setSyncUI()},
+   error_callback:e=>{clearTimeout(timer);rej(new Error(e.type==='popup_closed'?'ปิดหน้าต่างล็อกอินก่อนเสร็จ':e.type==='popup_failed_to_open'?'เบราว์เซอร์บล็อกป๊อปอัป กรุณาอนุญาตป๊อปอัป':(e.message||e.type)))}};
+  if(S.account)cfg.hint=S.account;
+  google.accounts.oauth2.initTokenClient(cfg).requestAccessToken({prompt:''});
+ }).finally(()=>{tokP=null});
+ return tokP;
+}
 async function gfetch(url,opt={}){
  const t=await getToken();
  const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
@@ -883,34 +940,44 @@ async function gfetch(url,opt={}){
 }
 async function fetchEmail(){try{const u=await gfetch('https://www.googleapis.com/oauth2/v3/userinfo');if(u?.email){S.account=u.email;saveMeta();setHead();if(view==='set')renderAcct()}}catch(e){console.warn(e)}}
 function login(){getToken().then(()=>toast('เข้าสู่ระบบแล้ว ✅')).catch(e=>toast('⚠️ '+e.message,5000))}
-function logout(){if(!confirm(`ออกจากระบบ Google (${S.account})?`))return;try{if(tok.t)google.accounts.oauth2.revoke(tok.t,()=>{})}catch{}clearTok();S.account='';saveMeta();setHead();if(view==='set')renderAcct();toast('ออกจากระบบแล้ว')}
+function logout(){if(!confirm(`ออกจากระบบ Google (${S.account})?`))return;try{if(tok.t)google.accounts.oauth2.revoke(tok.t,()=>{})}catch{}clearTok();S.account='';DB.del('syncBase').catch(()=>{});lastSync=0;saveMeta();setHead();setSyncUI();if(view==='set')renderAcct();toast('ออกจากระบบแล้ว')}
 const acctClick=()=>S.account?logout():login();
 function renderAcct(){$('gAcct').innerHTML=S.account?`✅ เข้าสู่ระบบเป็น <b>${esc(S.account)}</b>`:'<span class="muted">ยังไม่ได้เข้าสู่ระบบ Google</span>';$('gAcctBtn').textContent=S.account?'ออกจากระบบ':'เข้าสู่ระบบ'}
 function testGoogle(){saveSettings(true);getToken().then(()=>toast('เชื่อมต่อ Google สำเร็จ ✅')).catch(e=>toast('⚠️ '+e.message,5000))}
 
 /* ===== Google: Drive ===== */
 const FOLDER='application/vnd.google-apps.folder',JSONH={'Content-Type':'application/json'};
-async function ensureRoot(){if(S.settings.rootFolderId)return S.settings.rootFolderId;const f=await gfetch('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:JSONH,body:JSON.stringify({name:'งานตรวจบ้าน (Defect Report)',mimeType:FOLDER})});S.settings.rootFolderId=f.id;saveMeta();return f.id}
-async function withRoot(fn){try{return await fn(await ensureRoot())}catch(e){S.settings.rootFolderId='';return fn(await ensureRoot())}}
-const createFolder=name=>withRoot(p=>gfetch('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:JSONH,body:JSON.stringify({name,mimeType:FOLDER,parents:[p]})})).then(f=>f.id);
+const DAPI='https://www.googleapis.com/drive/v3/files',DUP='https://www.googleapis.com/upload/drive/v3/files';
+async function ensureRoot(){if(S.settings.rootFolderId)return S.settings.rootFolderId;const f=await gfetch(DAPI+'?fields=id',{method:'POST',headers:JSONH,body:JSON.stringify({name:'งานตรวจบ้าน (Defect Report)',mimeType:FOLDER})});S.settings.rootFolderId=f.id;saveMeta();return f.id}
+// แก้บั๊ก: เดิม error อะไรก็ตาม (เน็ตหลุด/โควตา) จะสร้างโฟลเดอร์หลักใหม่ซ้ำ — ตอนนี้สร้างใหม่เฉพาะเมื่อโฟลเดอร์เดิมหายไปจริง (404)
+async function withRoot(fn){const id=await ensureRoot();try{return await fn(id)}catch(e){if(e.status!==404)throw e;S.settings.rootFolderId='';saveMeta();return fn(await ensureRoot())}}
+const createFolder=name=>withRoot(p=>gfetch(DAPI+'?fields=id',{method:'POST',headers:JSONH,body:JSON.stringify({name,mimeType:FOLDER,parents:[p]})})).then(f=>f.id);
 async function makeJobFolder(j){const fid=await createFolder(fileSafe(`${j.code} ${j.project} ${j.house} ${j.customer}`.trim()||'งานตรวจ'));j.driveFolder='https://drive.google.com/drive/folders/'+fid}
 async function jobFolder(id){
  const j=getJob(id);
  if(j.driveFolder)return window.open(j.driveFolder,'_blank');
  if(!S.settings.autoFolder){const l=prompt('วางลิงก์โฟลเดอร์ Google Drive ของงานนี้\n(หรือเปิด "สร้างโฟลเดอร์อัตโนมัติ" ใน ⚙️ ตั้งค่า)');if(l?.trim()){j.driveFolder=l.trim();saveMeta();rerender()}return}
- try{await getToken();toast('กำลังสร้างโฟลเดอร์ใน Drive...',0);await makeJobFolder(j);saveMeta();rerender();toast('สร้างโฟลเดอร์แล้ว ✅ กด 📁 อีกครั้งเพื่อเปิด',4500)}
+ try{await getToken();toast('กำลังสร้างโฟลเดอร์ใน Drive...',0);await makeJobFolder(j);carry(j);saveMeta();rerender();toast('สร้างโฟลเดอร์แล้ว ✅ กด 📁 อีกครั้งเพื่อเปิด',4500)}
  catch(e){toast('⚠️ '+e.message,5000)}
 }
-const UP='https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id';
+// อัปโหลดไฟล์ขึ้น Drive (แก้บั๊ก: เดิมไฟล์ใหญ่กว่า 5MB เช่นรายงานที่มีรูปเยอะ จะอัปโหลดไม่ได้ — ตอนนี้ใช้แบบ resumable สำหรับไฟล์ใหญ่)
+async function driveUpload(meta,blob,id){
+ if(blob.size<4e6){const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify(meta)],{type:'application/json'}));fd.append('file',blob);return gfetch(`${DUP}${id?'/'+id:''}?uploadType=multipart&fields=id`,{method:id?'PATCH':'POST',body:fd})}
+ const t=await getToken();
+ const init=await fetch(`${DUP}${id?'/'+id:''}?uploadType=resumable`,{method:id?'PATCH':'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':blob.type||'application/json'},body:JSON.stringify(meta)});
+ if(!init.ok){if(init.status===401)clearTok();const e=new Error('อัปโหลดไม่สำเร็จ HTTP '+init.status);e.status=init.status;throw e}
+ const r=await fetch(init.headers.get('Location'),{method:'PUT',body:blob});
+ if(!r.ok)throw new Error('อัปโหลดไม่สำเร็จ HTTP '+r.status);
+ return r.json();
+}
 async function backupRep(r){
- const meta={name:fileSafe(repTitle(r))+'.json',mimeType:'application/json'},body=JSON.stringify({app:'defect-report',v:3,report:r});
- const mp=m=>{const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify(m)],{type:'application/json'}));fd.append('file',new Blob([body],{type:'application/json'}));return fd};
+ const meta={name:fileSafe(repTitle(r))+'.json',mimeType:'application/json'},blob=new Blob([JSON.stringify({app:'defect-report',v:3,report:r})],{type:'application/json'});
  let id=r.backupId;
- if(id){try{await gfetch(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=multipart&fields=id`,{method:'PATCH',body:mp(meta)})}catch(e){if(e.status!==404)throw e;id=''}}
+ if(id){try{await driveUpload(meta,blob,id)}catch(e){if(e.status!==404)throw e;id=''}}
  if(!id){
   const f=driveId(r.driveFolder||getJob(r.jobId)?.driveFolder);let res=null;
-  if(f){try{res=await gfetch(UP,{method:'POST',body:mp({...meta,parents:[f]})})}catch{}}
-  if(!res)res=await withRoot(p=>gfetch(UP,{method:'POST',body:mp({...meta,parents:[p]})}));
+  if(f){try{res=await driveUpload({...meta,parents:[f]},blob)}catch{}}
+  if(!res)res=await withRoot(p=>driveUpload({...meta,parents:[p]},blob));
   id=res.id;
  }
  r.backupId=id;r.backedAt=Date.now();await DB.set('rep:'+r.id,r);
@@ -938,38 +1005,179 @@ async function upsert(base,id,body){
  return (await gfetch(base,{method:'POST',headers:JSONH,body:JSON.stringify(body)})).id;
 }
 function needSync(j){const s=S.settings;if(s.autoFolder&&!j.lockOnly&&!j.driveFolder&&!j.done)return true;if(!j.date)return false;if(j.gDirty&&((s.useCal&&j.calId)||(s.useTasks&&j.taskId)))return true;if(j.done)return false;return (s.useCal&&!j.calId)||(s.useTasks&&!j.taskId)}
+// แก้บั๊ก: เดิมถ้ากดแก้งานเร็วๆ ติดกัน 2 ครั้ง จะสร้าง event/task ซ้ำ 2 อัน และการแก้ระหว่างซิงก์อาจไม่ถูกส่งขึ้น Google
+const gBusy=new Set();
 async function syncJobG(j){
- const s=S.settings;
- if(s.autoFolder&&!j.lockOnly&&!j.driveFolder)await makeJobFolder(j);
- if(j.date){
-  if(s.useCal&&(j.calId?j.gDirty:!j.done))j.calId=await upsert(CAL,j.calId,calBody(j));
-  if(s.useTasks&&(j.taskId?j.gDirty:!j.done))j.taskId=await upsert(TASKS,j.taskId,taskBody(j));
- }
- j.gDirty=false;
+ const s=S.settings,dirty=j.gDirty;j.gDirty=false;
+ try{
+  if(s.autoFolder&&!j.lockOnly&&!j.driveFolder&&!j.done)await makeJobFolder(j);
+  if(j.date){
+   if(s.useCal&&(j.calId?dirty:!j.done))j.calId=await upsert(CAL,j.calId,calBody(j));
+   if(s.useTasks&&(j.taskId?dirty:!j.done))j.taskId=await upsert(TASKS,j.taskId,taskBody(j));
+  }
+ }catch(e){j.gDirty=true;throw e}
+}
+// ถ้าระหว่างนั้นข้อมูลถูกแทนที่จากการซิงก์ข้ามเครื่อง ให้ส่ง id ที่ได้จาก Google ไปให้ตัวงานใหม่ด้วย
+function carry(j){const c=getJob(j.id);if(c&&c!==j)for(const k of ['calId','taskId','driveFolder'])if(j[k]&&!c[k])c[k]=j[k]}
+async function runG(j){
+ if(gBusy.has(j.id)){gBusy.add(j.id+'+');return}
+ gBusy.add(j.id);let again=false;
+ try{await syncJobG(j)}finally{gBusy.delete(j.id);again=gBusy.delete(j.id+'+');carry(j);saveMeta()}
+ if(again){const c=getJob(j.id);if(c&&needSync(c))await runG(c)}
 }
 function autoG(j,gesture){
  j.gDirty=true;saveMeta();
  if(!gOn()||!needSync(j))return;
  if(!tokOk()&&!(gesture&&S.account))return;
- getToken().then(()=>syncJobG(j)).then(()=>{saveMeta();rerender()}).catch(e=>{console.warn(e);toast('⚠️ ซิงก์ Google ไม่สำเร็จ: '+e.message,4500)});
+ getToken().then(()=>runG(j)).then(()=>rerender()).catch(e=>{console.warn(e);toast('⚠️ ซิงก์ Google ไม่สำเร็จ: '+e.message,4500)});
 }
 function pendingG(){return S.jobs.filter(needSync).length+(S.settings.holCal?S.holidays.filter(h=>!h.calId).length:0)+S.gTrash.length}
 function trashG(j){if(j.calId)S.gTrash.push({t:'cal',id:j.calId});if(j.taskId)S.gTrash.push({t:'task',id:j.taskId})}
 async function flushTrash(){const keep=[];for(const x of S.gTrash){try{await gfetch((x.t==='cal'?CAL:TASKS)+'/'+x.id,{method:'DELETE'})}catch(e){if(![404,410].includes(e.status))keep.push(x)}}S.gTrash=keep;saveMeta()}
 async function holUpsert(h){h.calId=(await gfetch(CAL,{method:'POST',headers:JSONH,body:JSON.stringify({summary:'🔴 '+h.name,start:{date:h.date},end:{date:nextDay(h.date)},colorId:'11'})})).id}
-async function syncOne(id){const j=getJob(id);try{await getToken();toast('กำลังซิงก์...',0);j.gDirty=true;await flushTrash();await syncJobG(j);saveMeta();rerender();toast('ซิงก์ Google แล้ว ✅')}catch(e){saveMeta();toast('⚠️ '+e.message,5000)}}
+async function syncOne(id){const j=getJob(id);try{await getToken();toast('กำลังส่งเข้า Google...',0);j.gDirty=true;await flushTrash();await runG(j);rerender();toast('ส่งเข้า Google แล้ว ✅')}catch(e){saveMeta();toast('⚠️ '+e.message,5000)}}
 async function syncAllG(){
  try{
   await getToken();
   const js=S.jobs.filter(needSync),hs=S.settings.holCal?S.holidays.filter(h=>!h.calId):[],tot=js.length+hs.length;
   if(S.gTrash.length)await flushTrash();
-  if(!tot){rerender();if(view==='cal')renderCal();return toast('ซิงก์ครบแล้ว ✅')}
+  if(!tot){rerender();return toast('ส่งเข้า Google ครบแล้ว ✅')}
   let i=0,fail=0,last=null;
-  for(const j of js){toast(`กำลังซิงก์ ${++i}/${tot}...`,0);try{await syncJobG(j)}catch(e){fail++;last=e}}
-  for(const h of hs){toast(`กำลังซิงก์ ${++i}/${tot}...`,0);try{await holUpsert(h)}catch(e){fail++;last=e}}
-  saveMeta();rerender();if(view==='cal')renderCal();
-  toast(fail?`⚠️ ซิงก์ไม่สำเร็จ ${fail} รายการ: ${last.message}`:'ซิงก์ Google เรียบร้อย ✅',fail?7000:3000);
+  for(const j of js){toast(`กำลังส่ง ${++i}/${tot}...`,0);try{await runG(j)}catch(e){fail++;last=e}}
+  for(const h of hs){toast(`กำลังส่ง ${++i}/${tot}...`,0);try{await holUpsert(h)}catch(e){fail++;last=e}}
+  saveMeta();rerender();
+  toast(fail?`⚠️ ส่งไม่สำเร็จ ${fail} รายการ: ${last.message}`:'ส่งเข้า Google เรียบร้อย ✅',fail?7000:3000);
  }catch(e){toast('⚠️ '+e.message,5000)}
+}
+
+/* ===== ซิงก์ข้อมูลข้ามเครื่อง (PC ↔ มือถือ) ผ่าน Google Drive ===== */
+// เก็บใน appDataFolder (โฟลเดอร์ซ่อนของแอป) : meta.json = งาน/ตั้งค่า, rep-<id>.json = รายงานแต่ละฉบับ
+// รวมข้อมูลแบบ 3 ทาง (ฐานล่าสุดที่ซิงก์ / เครื่องนี้ / บน Drive) แก้คนละรายการจากคนละเครื่องได้ ไม่ทับกัน
+let syncing=false,syncAgain=false,syncT=null,lastSync=0,syncErr='',localDirty=false;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const stable=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
+const same=(a,b)=>stable(a)===stable(b);
+const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+function merge3(b,l,r){
+ if(same(l,b))return r;if(same(r,b)||same(l,r))return l;
+ if(isObj(l)&&isObj(r)){const o={},bb=isObj(b)?b:{};for(const k of new Set([...Object.keys(r),...Object.keys(l)])){const v=merge3(bb[k],l[k],r[k]);if(v!==undefined)o[k]=v}return o}
+ return l===undefined?r:l;
+}
+function mergeList(b=[],l=[],r=[],key){
+ const K=x=>x&&typeof x==='object'?key(x):x,map=a=>new Map(a.map(x=>[K(x),x]));
+ const B=map(b),L=map(l),R=map(r),out=new Map();
+ const ord=a=>a.map(K).filter(k=>B.has(k));
+ const first=same(ord(l),ord(b))?[r,l]:[l,r];
+ for(const a of first)for(const x of a){const k=K(x);if(out.has(k))continue;out.set(k,merge3(B.get(k),L.get(k),R.get(k)))}
+ return [...out.values()].filter(v=>v!==undefined);
+}
+function mergeMeta(b,l,r){
+ const o={v:3,account:''};
+ o.settings=merge3(b.settings,l.settings,r.settings)||{};
+ for(const k of ['jobs','holidays','inspectors','phrases','repIndex'])o[k]=mergeList(b[k],l[k],r[k],x=>x.id);
+ o.gTrash=mergeList(b.gTrash,l.gTrash,r.gTrash,x=>x.t+':'+x.id);
+ for(const k of ['rooms','times','weathers'])o[k]=mergeList(b[k],l[k],r[k]);
+ const pick=new Map();[...(l.repIndex||[]),...(r.repIndex||[])].forEach(x=>{const p=pick.get(x.id);if(!p||(x.updated||0)>(p.updated||0))pick.set(x.id,x)});
+ o.repIndex=o.repIndex.map(x=>pick.get(x.id)||x);
+ return normalize(o);
+}
+const strip=m=>({...m,account:''});
+const isFresh=m=>!m.jobs.length&&!m.repIndex.length&&!m.holidays.length&&!m.inspectors.length;
+function dedupePhrases(m){const s=new Set();m.phrases=m.phrases.filter(p=>!s.has(p.text)&&s.add(p.text));return m}
+async function upApp(name,data,id){
+ const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+ try{return await driveUpload(id?{}:{name,parents:['appDataFolder']},blob,id)}
+ catch(e){if(id&&e.status===404)return upApp(name,data);throw e}
+}
+function markDirty(){
+ if(!S.settings.cloudSync)return;
+ localDirty=true;
+ if(syncing){syncAgain=true;return}
+ clearTimeout(syncT);syncT=setTimeout(()=>{if(tokOk())syncNow(true);else setSyncUI()},4000);
+ setSyncUI();
+}
+function setSyncUI(){
+ const b=$('syncHd'),on=!!S.settings.cloudSync;
+ if(b){
+  b.classList.toggle('hidden',!on);
+  if(on){
+   let t,c='';
+   if(syncing)t='⏳ ซิงก์...';
+   else if(syncErr){t='⚠️ ซิงก์';c='err'}
+   else if(!tokOk()){t='☁️ ซิงก์';c='need'}
+   else if(localDirty)t='☁️ รอซิงก์';
+   else t=lastSync?'✅ '+hhmm(lastSync):'☁️ ซิงก์';
+   b.textContent=t;b.className='syncb '+c;b.title=syncErr||'ซิงก์ข้อมูลกับ Google Drive (PC ↔ มือถือ)';
+  }
+ }
+ const st=$('syncStat');
+ if(st)st.innerHTML=!on?'<span class="muted">ปิดอยู่</span>':syncing?'⏳ กำลังซิงก์...':syncErr?'⚠️ '+esc(syncErr):lastSync?`✅ ซิงก์ล่าสุด ${hhmm(lastSync)} น.`:'<span class="muted">ยังไม่ได้ซิงก์ในรอบนี้ — กด "ซิงก์ตอนนี้"</span>';
+}
+async function syncNow(silent){
+ if(!S.settings.cloudSync){if(!silent)toast('เปิด "ซิงก์ข้อมูลข้ามเครื่อง" ใน ⚙️ ตั้งค่าก่อน');return}
+ if(syncing){syncAgain=true;return}
+ if(gBusy.size){clearTimeout(syncT);syncT=setTimeout(()=>tokOk()&&syncNow(silent),2000);return}
+ syncing=true;syncAgain=false;syncErr='';clearTimeout(syncT);setSyncUI();
+ let reloadRep=false;
+ try{
+  await getToken();
+  if(!silent)toast('กำลังซิงก์ข้อมูล...',0);
+  await flushRep();await flushMeta();
+  const files=[];let pt='';
+  do{const r=await gfetch(`${DAPI}?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name)${pt?'&pageToken='+encodeURIComponent(pt):''}`);files.push(...(r?.files||[]));pt=r?.nextPageToken}while(pt);
+  const byName=new Map(files.map(f=>[f.name,f])),mf=byName.get('meta.json');
+  const L=strip(clone(S)),base=await DB.get('syncBase');
+  const R=mf?strip(normalize((await gfetch(`${DAPI}/${mf.id}?alt=media`))?.meta||{})):null;
+  let M;
+  if(!R)M=L;
+  else if(!base){
+   if(isFresh(L))M=R;
+   else if(confirm('เครื่องนี้มีข้อมูลอยู่แล้ว และใน Google Drive ก็มีข้อมูลจากอีกเครื่อง\n\nกด OK = รวมข้อมูลทั้งสองที่เข้าด้วยกัน (แนะนำ)\nกด ยกเลิก = เลือกแบบอื่น'))M=dedupePhrases(mergeMeta({},L,R));
+   else if(confirm('ใช้ข้อมูลจาก Google Drive แทนข้อมูลในเครื่องนี้ทั้งหมด?\n(ข้อมูลในเครื่องนี้ที่ไม่มีใน Drive จะหายไป)'))M=R;
+   else throw new Error('ยกเลิกการซิงก์');
+  }else M=mergeMeta(base,L,R);
+  // รายงาน: ฉบับไหนใหม่กว่าใช้ฉบับนั้น
+  const want=new Set(M.repIndex.map(x=>x.id)),rIdx=new Map((R?.repIndex||[]).map(x=>[x.id,x]));
+  const busy=()=>!!repT||!$('mDefect').classList.contains('hidden');
+  let n=0;
+  for(const ix of M.repIndex){
+   const name=`rep-${ix.id}.json`,rf=byName.get(name),loc=await DB.get('rep:'+ix.id);
+   const lu=loc?.updated||0,ru=rf?(rIdx.get(ix.id)?.updated||1):0;
+   if(rf&&ru>lu){
+    if(curRep?.id===ix.id&&busy())continue;
+    if(!silent)toast(`กำลังดึงรายงาน ${++n}...`,0);
+    const r=(await gfetch(`${DAPI}/${rf.id}?alt=media`))?.report;if(!r)continue;
+    await DB.set('rep:'+r.id,r);if(curRep?.id===r.id){curRep=r;reloadRep=true}
+   }else if(loc&&(lu>ru||!rf)){
+    if(!silent)toast(`กำลังส่งรายงาน ${++n}...`,0);
+    await upApp(name,{app:'defect-report',v:3,report:loc},rf?.id);
+   }
+  }
+  for(const ix of L.repIndex)if(!want.has(ix.id)){dropRepSave(ix.id);await DB.del('rep:'+ix.id);if(curRep?.id===ix.id){curRep=null;reloadRep=true}}
+  for(const f of files){const m=f.name.match(/^rep-(.+)\.json$/);if(m&&!want.has(m[1]))await gfetch(`${DAPI}/${f.id}`,{method:'DELETE'}).catch(()=>{})}
+  if(!R||!same(M,R))await upApp('meta.json',{app:'defect-report',v:3,meta:M},mf?.id);
+  await DB.set('syncBase',M);
+  // ถ้าระหว่างซิงก์มีการแก้ไขในเครื่อง ให้รวมเข้าไปด้วย แล้วซิงก์อีกรอบ
+  const cur=strip(clone(S)),F=same(cur,L)?M:mergeMeta(L,cur,M);
+  if(!same(F,M))syncAgain=true;
+  S=normalize({...F,account:S.account});await flushMeta();
+  lastSync=Date.now();localDirty=syncAgain;
+  if(!silent)toast('ซิงก์ข้อมูลเรียบร้อย ✅');
+ }catch(e){syncErr=e.message||String(e);if(!silent)toast('⚠️ ซิงก์ไม่สำเร็จ: '+syncErr,5000);else console.warn(e)}
+ finally{
+  syncing=false;
+  if(reloadRep&&['rep','prev'].includes(view)){if(curRep)({rep:renderRep,prev:renderPrev})[view]();else go('book')}
+  else rerender();
+  setSyncUI();
+  if(syncAgain&&!syncErr){clearTimeout(syncT);syncT=setTimeout(()=>tokOk()&&syncNow(true),1500)}
+ }
+}
+async function copySetupLink(){
+ saveSettings(true);const s=S.settings;if(!s.clientId)return toast('ใส่ OAuth Client ID ก่อน');
+ if(location.protocol==='file:')return toast('ต้องเปิดเว็บจากลิงก์ https ที่ฝากไว้ก่อน (ตอนนี้เปิดจากไฟล์ในเครื่อง)',6000);
+ const data=btoa(unescape(encodeURIComponent(JSON.stringify({clientId:s.clientId,apiKey:s.apiKey,appId:s.appId}))));
+ const url=location.href.split('#')[0]+'#setup='+data;
+ try{await navigator.clipboard.writeText(url);toast('คัดลอกลิงก์แล้ว ✅ ส่งให้ตัวเองทาง LINE แล้วเปิดบนมือถือ',5000)}catch{prompt('คัดลอกลิงก์นี้ไปเปิดบนมือถือ',url)}
 }
 
 /* ===== Picker ===== */
@@ -1010,7 +1218,7 @@ function pushHol(h){
  S.holidays.push(h);saveMeta();
  if(view==='cal')renderCal();if(dayOpen)renderDay();
  if(!S.settings.holCal)return toast('เพิ่มวันหยุดแล้ว');
- getToken().then(()=>holUpsert(h)).then(()=>{saveMeta();if(view==='cal')renderCal();if(dayOpen)renderDay();toast('เพิ่มวันหยุดและส่งเข้า Google Calendar แล้ว ✅')}).catch(e=>toast('⚠️ เพิ่มแล้ว แต่ยังไม่ได้ส่งเข้า Calendar: '+e.message,5000));
+ getToken().then(()=>holUpsert(h)).then(()=>{const c=S.holidays.find(x=>x.id===h.id);if(c&&c!==h)c.calId=h.calId;saveMeta();if(view==='cal')renderCal();if(dayOpen)renderDay();toast('เพิ่มวันหยุดและส่งเข้า Google Calendar แล้ว ✅')}).catch(e=>toast('⚠️ เพิ่มแล้ว แต่ยังไม่ได้ส่งเข้า Calendar: '+e.message,5000));
 }
 function addHoliday(){const d=$('hDate').value;if(!d)return toast('เลือกวันที่');pushHol({id:uid(),date:d,name:$('hName').value.trim()||'วันหยุด',calId:''});$('hName').value=''}
 function addHolidayOn(d){const n=prompt('ชื่อวันหยุด','วันหยุด');if(n===null)return;pushHol({id:uid(),date:d,name:n.trim()||'วันหยุด',calId:''})}
@@ -1055,8 +1263,8 @@ function renderBook(){
  $('bookList').innerHTML=list.map(r=>`<div class="card bk" onclick="openRep('${r.id}')"><div class="flex1"><div class="bk-t">${esc(r.title)}</div><small class="muted">แก้ไขล่าสุด ${fmtTS(r.updated)}</small>${r.backedAt>=r.updated?' <small class="gs">☁️ สำรองแล้ว</small>':''}</div><button class="ib x" onclick="event.stopPropagation();delRep('${r.id}')">ลบ</button></div>`).join('')||'<div class="card muted">ยังไม่มีรายงาน</div>';
 }
 async function newRepBlank(){const r=repFromJob(null);await putRep(r);openRep(r.id)}
-async function openRep(id){await flushRep();const r=await DB.get('rep:'+id);if(!r)return toast('ไม่พบรายงานนี้');curRep=r;go('rep')}
-async function delRep(id){const r=S.repIndex.find(x=>x.id===id);if(!confirm(`ลบรายงาน\n${r.title}\n\nลบแล้วกู้คืนไม่ได้ (ไฟล์สำรองใน Drive ยังอยู่)`))return;await DB.del('rep:'+id);S.repIndex=S.repIndex.filter(x=>x.id!==id);S.jobs.forEach(j=>{if(j.reportId===id)j.reportId=''});if(curRep?.id===id)curRep=null;saveMeta();renderBook();setHead()}
+async function openRep(id){await flushRep();const r=await DB.get('rep:'+id);if(!r)return toast('ไม่พบรายงานนี้ (ถ้าเพิ่งสร้างจากอีกเครื่อง กด ☁️ ซิงก์ก่อน)',4000);curRep=r;go('rep')}
+async function delRep(id){const r=S.repIndex.find(x=>x.id===id);if(!confirm(`ลบรายงาน\n${r.title}\n\nลบแล้วกู้คืนไม่ได้ (ไฟล์สำรองใน Drive ยังอยู่)`))return;dropRepSave(id);await DB.del('rep:'+id);S.repIndex=S.repIndex.filter(x=>x.id!==id);S.jobs.forEach(j=>{if(j.reportId===id)j.reportId=''});if(curRep?.id===id)curRep=null;saveMeta();renderBook();setHead()}
 async function jobReport(id){
  const j=getJob(id);
  if(j.reportId&&S.repIndex.some(r=>r.id===j.reportId))return openRep(j.reportId);
@@ -1114,7 +1322,7 @@ async function heicToJpeg(blob){
 async function resizeBlob(blob,name='',max=1280){try{return drawJpeg(await decodeImage(blob),max)}catch{}if(!(await isHeic(blob,name)))throw new Error('เปิดไฟล์รูปไม่ได้: '+name);return drawJpeg(await decodeImage(await heicToJpeg(blob)),max)}
 async function processImages(items,getBlob){const out=[];let fail=0;for(let i=0;i<items.length;i++){toast(`กำลังเตรียมรูป ${i+1}/${items.length}...`,0);try{const{blob,name}=await getBlob(items[i]);out.push(await resizeBlob(blob,name))}catch(e){fail++;console.warn(e)}}toast(fail?`⚠️ เพิ่มได้ ${out.length} รูป, ไม่สำเร็จ ${fail} รูป`:`เพิ่ม ${out.length} รูปแล้ว`,fail?5000:2500);return out}
 const fileItem=f=>({blob:f,name:f.name});
-async function driveItem(doc){const r=await fetch(`https://www.googleapis.com/drive/v3/files/${doc.id}?alt=media`,{headers:{Authorization:'Bearer '+tok.t}});if(!r.ok)throw new Error('โหลดรูปไม่ได้: '+doc.name);return{blob:await r.blob(),name:doc.name||''}}
+async function driveItem(doc){const t=await getToken();const r=await fetch(`${DAPI}/${doc.id}?alt=media`,{headers:{Authorization:'Bearer '+t}});if(!r.ok)throw new Error('โหลดรูปไม่ได้: '+doc.name);return{blob:await r.blob(),name:doc.name||''}}
 
 /* ===== Defect modal ===== */
 let edRoom=null,edDef=null,tmpPhotos=[],mainIdx=0;
@@ -1173,13 +1381,15 @@ function renderPrev(){
  if(st.showWeather&&r.weather)info.push(['สภาพอากาศ',r.weather]);
  const tiles=[['รายการทั้งหมด',s.total,''],['PASS',s.pass,'ok'],['NOT PASS',s.total-s.pass,'np'],['MAJOR',s.major,'mj'],['MINOR',s.minor,'mn']];
  const folder=repFolder(),links=[...(folder?[{label:'โฟลเดอร์รูปภาพ (Google Drive)',url:folder}]:[]),...(r.links||[])],phone=st.phone||insp?.phone;
+ const pct=s.total?Math.round(s.pass/s.total*100):0;
  let h=`<div class="rp"><div class="rp-head"><div class="rp-brand">${st.logo?`<img class="rp-logo" src="${esc(st.logo)}" alt="">`:''}<div><div class="rp-co">${esc(st.company)}</div>${phone?`<div class="rp-ct">โทร ${esc(phone)}</div>`:''}</div></div>
  <div class="rp-tt"><div class="rp-title">HOME INSPECTION REPORT</div><div class="rp-sub">รายงานผลการตรวจบ้าน</div><span class="rp-round">ตรวจครั้งที่ ${esc(r.round)}</span></div></div>
  <div class="rp-info">${info.map(([l,v])=>`<div><span>${l}</span><b>${esc(v||'-')}</b></div>`).join('')}</div>
  <div class="rp-sum">${tiles.map(([l,v,c])=>`<div class="t ${c}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+ if(s.total&&(s.pass||+r.round>1))h+=`<div class="rp-prog"><div class="rp-prog-t"><span>ความคืบหน้าการแก้ไข</span><b>ผ่านแล้ว ${s.pass} จาก ${s.total} รายการ (${pct}%)</b></div><div class="rp-bar"><i style="width:${pct}%"></i></div></div>`;
  if(links.length||r.notes)h+=`<div class="rp-note">${links.length?`<div><b>ลิงก์แนบ:</b> ${links.map(l=>`<a href="${esc(l.url)}" target="_blank">${esc(l.label)}</a>`).join(' · ')}</div>`:''}${r.notes?`<div><b>หมายเหตุ:</b> ${esc(r.notes)}</div>`:''}</div>`;
  h+=`<table class="rp-tbl"><colgroup><col style="width:36%"><col style="width:8%"><col style="width:32%"><col style="width:12%"><col style="width:12%"></colgroup>
- <thead><tr class="sp"><td colspan="5"></td></tr><tr><th>รูปภาพ</th><th>ITEM</th><th>DESCRIPTION OF DEFECT AND COMMENT</th><th>PASS /<br>NOT PASS</th><th>MAJOR /<br>MINOR</th></tr></thead>
+ <thead><tr class="sp"><td colspan="5"></td></tr><tr class="hd"><th>รูปภาพ</th><th>ITEM</th><th>DESCRIPTION OF DEFECT AND COMMENT</th><th>PASS /<br>NOT PASS</th><th>MAJOR /<br>MINOR</th></tr></thead>
  <tfoot><tr class="sp"><td colspan="5"></td></tr></tfoot><tbody>`;
  let n=0;
  r.rooms.forEach(rm=>{if(!rm.defects.length)return;h+=`<tr class="area"><td colspan="5">${esc(rm.name)} <small>(${rm.defects.length} รายการ)</small></td></tr>`;
@@ -1197,8 +1407,8 @@ function renderPrev(){
 let tmpLogo='';
 function renderLogo(){$('sLogoPrev').innerHTML=tmpLogo?`<img src="${tmpLogo}" alt="">`:'<small>ไม่มีโลโก้</small>'}
 async function pickLogo(inp){const f=inp.files[0];inp.value='';if(!f)return;try{tmpLogo=await resizeBlob(f,f.name,400);renderLogo()}catch(e){toast('⚠️ '+e.message)}}
-const SF={sCompany:'company',sPhone:'phone',sApiKey:'apiKey',sClientId:'clientId',sAppId:'appId'},SC={sShowDate:'showDate',sShowTime:'showTime',sShowWeather:'showWeather',sUseTasks:'useTasks',sUseCal:'useCal',sHolCal:'holCal',sAutoFolder:'autoFolder',sAutoBackup:'autoBackup'};
-function renderSet(){const s=S.settings;for(const k in SF)$(k).value=s[SF[k]]||'';for(const k in SC)$(k).checked=!!s[SC[k]];tmpLogo=s.logo||'';renderLogo();renderAcct();['inspectors','phrases','rooms','times','weathers'].forEach(renderL)}
+const SF={sCompany:'company',sPhone:'phone',sApiKey:'apiKey',sClientId:'clientId',sAppId:'appId'},SC={sShowDate:'showDate',sShowTime:'showTime',sShowWeather:'showWeather',sUseTasks:'useTasks',sUseCal:'useCal',sHolCal:'holCal',sAutoFolder:'autoFolder',sAutoBackup:'autoBackup',sCloudSync:'cloudSync'};
+function renderSet(){const s=S.settings;for(const k in SF)$(k).value=s[SF[k]]||'';for(const k in SC)$(k).checked=!!s[SC[k]];tmpLogo=s.logo||'';renderLogo();renderAcct();setSyncUI();['inspectors','phrases','rooms','times','weathers'].forEach(renderL)}
 function saveSettings(quiet){const s=S.settings,oldId=s.clientId;for(const k in SF)s[SF[k]]=$(k).value.trim();for(const k in SC)s[SC[k]]=$(k).checked;s.logo=tmpLogo;if(oldId!==s.clientId)clearTok();saveMeta();if(quiet!==true)toast('บันทึกการตั้งค่าแล้ว')}
 function renderL(k){
  const a=S[k];
@@ -1241,8 +1451,8 @@ async function exportZip(){
   dlBlob(`defect-backup-${todayStr()}.zip`,await zip.generateAsync({type:'blob'}));toast('ดาวน์โหลดไฟล์ ZIP แล้ว ✅');
  }catch(e){toast('⚠️ สร้าง ZIP ไม่สำเร็จ: '+e.message,5000)}
 }
-async function exportAll(){toast('กำลังเตรียมไฟล์...',0);await flushRep();await flushMeta();const reports=(await Promise.all(S.repIndex.map(r=>DB.get('rep:'+r.id)))).filter(Boolean);dl(`defect-backup-${todayStr()}.json`,JSON.stringify({app:'defect-report',v:3,meta:S,reports}));toast('ดาวน์โหลดไฟล์สำรองแล้ว ✅')}
-async function replaceAll(meta,reports){const keep=new Set(reports.map(r=>r.id));for(const r of S.repIndex)if(!keep.has(r.id))await DB.del('rep:'+r.id);for(const r of reports)await DB.set('rep:'+r.id,r);S=normalize(meta);curRep=null;await flushMeta()}
+async function exportAll(){try{toast('กำลังเตรียมไฟล์...',0);await flushRep();await flushMeta();const reports=(await Promise.all(S.repIndex.map(r=>DB.get('rep:'+r.id)))).filter(Boolean);dl(`defect-backup-${todayStr()}.json`,JSON.stringify({app:'defect-report',v:3,meta:S,reports}));toast('ดาวน์โหลดไฟล์สำรองแล้ว ✅')}catch(e){toast('⚠️ สร้างไฟล์ไม่สำเร็จ: '+e.message,5000)}}
+async function replaceAll(meta,reports){dropRepSave();const keep=new Set(reports.map(r=>r.id));for(const r of S.repIndex)if(!keep.has(r.id))await DB.del('rep:'+r.id);for(const r of reports)await DB.set('rep:'+r.id,r);const acct=S.account;S=normalize(meta);S.account=acct;curRep=null;await flushMeta();markDirty()}
 async function importZip(f){
  toast('กำลังอ่านไฟล์ ZIP...',0);await loadJSZip();
  const zip=await JSZip.loadAsync(f),mf=zip.file('meta.json');if(!mf)throw new Error('bad');
@@ -1262,9 +1472,9 @@ async function importFile(inp){
  if(/\.zip$/i.test(f.name)||/zip/.test(f.type)){try{await importZip(f)}catch(e){console.warn(e);toast('⚠️ ไฟล์ ZIP ไม่ถูกต้อง',4000)}return}
  try{
   const d=JSON.parse(await f.text());
-  if(d.report){const r=d.report;if(S.repIndex.some(x=>x.id===r.id)&&!confirm('มีรายงานนี้อยู่แล้ว เขียนทับ?'))return;await DB.set('rep:'+r.id,r);const i=S.repIndex.findIndex(x=>x.id===r.id),e=idxOf(r);if(i<0)S.repIndex.push(e);else S.repIndex[i]=e;saveMeta();rerender();return toast('นำเข้ารายงานแล้ว ✅')}
+  if(d.report){const r=d.report;if(S.repIndex.some(x=>x.id===r.id)&&!confirm('มีรายงานนี้อยู่แล้ว เขียนทับ?'))return;r.updated=Date.now();await DB.set('rep:'+r.id,r);const i=S.repIndex.findIndex(x=>x.id===r.id),e=idxOf(r);if(i<0)S.repIndex.push(e);else S.repIndex[i]=e;saveMeta();rerender();return toast('นำเข้ารายงานแล้ว ✅')}
   if(d.meta){if(!confirm('แทนที่ข้อมูลทั้งหมดในเครื่องนี้ด้วยไฟล์สำรอง?'))return;toast('กำลังนำเข้า...',0);await replaceAll(d.meta,d.reports||[]);go(tab);return toast('นำเข้าข้อมูลแล้ว ✅')}
-  if(Array.isArray(d.jobs)){if(!confirm('ไฟล์นี้มาจากแอปเวอร์ชันแรก\nแทนที่ข้อมูลทั้งหมดในเครื่องนี้?'))return;toast('กำลังนำเข้า...',0);const keepIds=S.repIndex.map(r=>r.id);const m=await migrateOld(d);for(const id of keepIds)if(!m.repIndex.some(r=>r.id===id))await DB.del('rep:'+id);S=normalize(m);curRep=null;await flushMeta();go(tab);return toast('นำเข้าข้อมูลแล้ว ✅')}
+  if(Array.isArray(d.jobs)){if(!confirm('ไฟล์นี้มาจากแอปเวอร์ชันแรก\nแทนที่ข้อมูลทั้งหมดในเครื่องนี้?'))return;toast('กำลังนำเข้า...',0);dropRepSave();const keepIds=S.repIndex.map(r=>r.id);const m=await migrateOld(d);for(const id of keepIds)if(!m.repIndex.some(r=>r.id===id))await DB.del('rep:'+id);const acct=S.account;S=normalize(m);S.account=acct;curRep=null;await flushMeta();markDirty();go(tab);return toast('นำเข้าข้อมูลแล้ว ✅')}
   throw 0;
  }catch(e){toast('⚠️ ไฟล์ไม่ถูกต้อง',4000)}
 }
@@ -1276,13 +1486,25 @@ async function importFile(inp){
  if(!m){const old=await DB.get('state');m=old?await migrateOld(old):fresh();await DB.set('meta',m);if(old)setTimeout(()=>toast('ย้ายข้อมูลเดิมเข้าระบบใหม่แล้ว ✅',4000),300)}
  S=normalize(m);
  try{const t=JSON.parse(localStorage.getItem('gtok')||'null');if(t&&t.t)tok=t}catch{}
+ // ลิงก์ตั้งค่าสำหรับมือถือ (#setup=...)
+ const hm=location.hash.match(/^#setup=([^&]+)/);
+ if(hm){
+  try{const c=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(hm[1])))));Object.assign(S.settings,{clientId:c.clientId||S.settings.clientId,apiKey:c.apiKey||S.settings.apiKey,appId:c.appId||S.settings.appId,cloudSync:true});await flushMeta();setTimeout(()=>toast('ตั้งค่าเรียบร้อย ✅ กดปุ่ม ☁️ ซิงก์ มุมขวาบน เพื่อเข้าสู่ระบบและดึงข้อมูล',7000),400)}catch(e){console.warn(e)}
+  history.replaceState(null,'',location.pathname+location.search);
+ }
  navigator.storage?.persist?.();
  document.querySelectorAll('[data-r]').forEach(el=>el.addEventListener('input',()=>{if(!curRep)return;curRep[el.dataset.r]=el.type==='number'?(+el.value||1):el.value;saveRepSoon();setHead()}));
  document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSeg(g.id,b.dataset.v)}));
  $('mPhrase').onchange=e=>{const p=S.phrases[e.target.value];if(!p)return;const cur=$('mDesc').value.trim();$('mDesc').value=cur?cur+'\n'+p.text:p.text;setSeg('mLevel',p.level);e.target.value=''};
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flushRep();if(metaT)flushMeta()}});
- document.addEventListener('keydown',e=>{if(e.key==='Escape')$('lb').classList.add('hidden')});
- go('jobs');
+ const canAuto=()=>S.settings.cloudSync&&tokOk()&&!syncing;
+ document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){flushRep();if(metaT)flushMeta();if(canAuto()&&localDirty)syncNow(true)}
+  else if(canAuto()&&Date.now()-lastSync>30000)syncNow(true);
+ });
+ setInterval(()=>{if(document.visibilityState==='visible'&&canAuto()&&Date.now()-lastSync>120000)syncNow(true)},30000);
+ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('lb').classList.contains('hidden'))return $('lb').classList.add('hidden');const md=[...document.querySelectorAll('.modal:not(.hidden)')].pop();if(md)closeModal(md.id)});
+ go('jobs');setSyncUI();
+ if(canAuto())syncNow(true);
 })();
 </script>
 </body>
