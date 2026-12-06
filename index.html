@@ -9,8 +9,9 @@
 <meta name="apple-mobile-web-app-title" content="ตรวจบ้าน">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>Home Inspection – Defect Report</title>
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://apis.google.com/js/api.js" async defer></script>
@@ -632,7 +633,8 @@ details.card[open] summary::before{content:'▼ '}
    </div>
    </div>
    <div class="row mt">
-    <button class="btn" onclick="go('prev')">📄 ดูรายงาน / PDF</button>
+    <button class="btn green" onclick="makePdf()">📄 สร้าง PDF / แชร์ LINE</button>
+    <button class="btn sec" onclick="go('prev')">👁 ดูรายงาน</button>
     <button class="btn sec" onclick="backupCur()">☁️ สำรองไป Drive</button>
     <button class="btn sec" onclick="downloadRep()">💾 ดาวน์โหลดไฟล์สำรอง</button>
     <button class="btn sec" onclick="nextRep(curRep.id)">🔁 สร้างรายงานตรวจครั้งถัดไป</button>
@@ -654,7 +656,7 @@ details.card[open] summary::before{content:'▼ '}
 
  <!-- ตัวอย่างรายงาน -->
  <section id="vPrev" class="hidden">
-  <div class="row noprint mb"><button class="btn" onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button><button class="btn sec" onclick="go('rep')">✏️ กลับไปแก้ไข</button></div>
+  <div class="row noprint mb"><button class="btn green" onclick="makePdf()">📄 สร้างไฟล์ PDF / แชร์ LINE</button><button class="btn sec" onclick="window.print()">🖨️ พิมพ์</button><button class="btn sec" onclick="go('rep')">✏️ กลับไปแก้ไข</button></div>
   <div id="report"></div>
  </section>
 </main>
@@ -666,6 +668,14 @@ details.card[open] summary::before{content:'▼ '}
  <div class="row between mb"><h3 id="dayTitle" style="margin:0"></h3><button class="btn sm sec" onclick="closeModal('mDay')">✕</button></div>
  <div id="dayBody"></div>
  <div class="row mt"><button class="btn" onclick="openJobModal(null,{date:dayOpen})">+ เพิ่มงานวันนี้</button><button class="btn sec" onclick="openLock(dayOpen)">🔒 ล็อคคิววันนี้</button><button class="btn sec" onclick="addHolidayOn(dayOpen)">+ วันหยุดวันนี้</button></div>
+</div></div>
+
+<!-- PDF MODAL -->
+<div class="modal hidden noprint" id="mPdf"><div class="sheet">
+ <div class="row between mb"><h3 style="margin:0">📄 ไฟล์ PDF พร้อมแล้ว</h3><button class="btn sm sec" onclick="closeModal('mPdf')">✕</button></div>
+ <p class="muted" id="pdfInfo" style="overflow-wrap:anywhere"></p>
+ <div class="row mt"><button class="btn green" id="pdfShare" onclick="pdfShare()">📤 แชร์ (LINE ฯลฯ)</button><button class="btn" onclick="pdfSave()">💾 บันทึกไฟล์</button><button class="btn sec" onclick="pdfOpen()">👁 เปิดดู</button></div>
+ <p class="muted">มือถือ: กด <b>📤 แชร์</b> → เลือก <b>LINE</b> → เลือกแชทลูกค้า แล้วส่งได้ทันที · PC: กด <b>💾 บันทึกไฟล์</b> แล้วลากไฟล์ใส่ LINE</p>
 </div></div>
 
 <!-- TEXT MODAL -->
@@ -997,7 +1007,7 @@ function go(v){
 }
 function goBack(){view==='prev'?go('rep'):go(tab)}
 function setHead(){
- const H={jobs:['ตารางงาน',`${realJobs().filter(j=>!j.done).length} งานที่ยังไม่เสร็จ`],add:[addTarget?'ใส่รายละเอียดคิว':'เพิ่มงานใหม่',''],lock:['🔒 ล็อคคิว','กันวันเวลาไว้ก่อน ไม่ต้องใส่รายละเอียด'],cal:['ปฏิทินงาน',`เดือน ${calM+1}/${be(calY)}`],inc:['สรุปรายรับ',`เดือน ${incM+1}/${be(incY)}`],book:['สมุดตรวจบ้าน',S.account||`${S.repIndex.length} รายงาน`],set:['ตั้งค่า',S.account||''],rep:['แก้ไขรายงาน',curRep?repTitle(curRep):''],prev:['ตัวอย่างรายงาน','กด 🖨️ แล้วเลือก "บันทึกเป็น PDF"']}[view];
+ const H={jobs:['ตารางงาน',`${realJobs().filter(j=>!j.done).length} งานที่ยังไม่เสร็จ`],add:[addTarget?'ใส่รายละเอียดคิว':'เพิ่มงานใหม่',''],lock:['🔒 ล็อคคิว','กันวันเวลาไว้ก่อน ไม่ต้องใส่รายละเอียด'],cal:['ปฏิทินงาน',`เดือน ${calM+1}/${be(calY)}`],inc:['สรุปรายรับ',`เดือน ${incM+1}/${be(incY)}`],book:['สมุดตรวจบ้าน',S.account||`${S.repIndex.length} รายงาน`],set:['ตั้งค่า',S.account||''],rep:['แก้ไขรายงาน',curRep?repTitle(curRep):''],prev:['ตัวอย่างรายงาน','กด 📄 สร้างไฟล์ PDF เพื่อแชร์']}[view];
  $('hTitle').textContent=H[0];$('hSub').textContent=H[1];
  const ab=$('acctBtn');ab.classList.toggle('hidden',!['book','set'].includes(view));ab.textContent=S.account?'ออกจากระบบ':'เข้าสู่ระบบ Google';
 }
@@ -1976,6 +1986,142 @@ function renderPrev(){
  <div class="rp-foot">${esc(st.company)} · Home Inspection Report</div></div>`;
  $('report').innerHTML=h;document.title=fileSafe(repTitle(r));fitReport();
 }
+
+/* ===== สร้างไฟล์ PDF โดยตรง (ไม่ต้องผ่านหน้าพิมพ์) ===== */
+// วาดรายงานทีละหน้าลง canvas (A4 150dpi) แล้วรวมเป็นไฟล์ PDF เอง — ไม่ต้องใช้ไลบรารีภายนอก ใช้ได้ทั้งมือถือและ PC
+let pdfBlob=null,pdfName='';
+function pdfFile(pages,title){
+ const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+ const push=v=>{const b=typeof v==='string'?enc.encode(v):v;parts.push(b);len+=b.length};
+ const obj=(n,fn)=>{offs[n]=len;push(`${n} 0 obj\n`);fn();push('\nendobj\n')};
+ const W=595.28,H=841.89,N=pages.length;
+ push('%PDF-1.4\n');push(new Uint8Array([37,226,227,207,211,10]));
+ let an=4+N*3;const ann=[];const pageAnn=pages.map(p=>p.links.map(l=>{const id=an++;ann.push({id,l,p});return id}));
+ const hex=s=>{let h='FEFF';for(const ch of String(s)){const cp=ch.codePointAt(0);if(cp>0xffff){const v=cp-0x10000;h+=(0xD800+(v>>10)).toString(16).padStart(4,'0')+(0xDC00+(v&1023)).toString(16).padStart(4,'0')}else h+=cp.toString(16).padStart(4,'0')}return `<${h.toUpperCase()}>`};
+ const d=new Date(),dt=`D:${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+ obj(1,()=>push('<</Type/Catalog/Pages 2 0 R>>'));
+ obj(2,()=>push(`<</Type/Pages/Count ${N}/Kids[${pages.map((_,i)=>`${4+i*3} 0 R`).join(' ')}]>>`));
+ obj(3,()=>push(`<</Title ${hex(title)}/Producer (Defect Report)/CreationDate (${dt})>>`));
+ pages.forEach((p,i)=>{
+  const pn=4+i*3,cs=`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+  obj(pn,()=>push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</Im0 ${pn+2} 0 R>>>>/Contents ${pn+1} 0 R${pageAnn[i].length?`/Annots[${pageAnn[i].map(a=>a+' 0 R').join(' ')}]`:''}>>`));
+  obj(pn+1,()=>push(`<</Length ${cs.length}>>\nstream\n${cs}\nendstream`));
+  obj(pn+2,()=>{push(`<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${p.jpg.length}>>\nstream\n`);push(p.jpg);push('\nendstream')});
+ });
+ ann.forEach(({id,l,p})=>{const sx=W/p.w,sy=H/p.h,x1=l.x*sx,x2=(l.x+l.w)*sx,y1=H-(l.y+l.h)*sy,y2=H-l.y*sy;
+  const u=(/^[\x20-\x7e]*$/.test(l.url)?l.url:encodeURI(l.url)).replace(/[()\\]/g,c=>'\\'+c);
+  obj(id,()=>push(`<</Type/Annot/Subtype/Link/Rect[${x1.toFixed(2)} ${y1.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)}]/Border[0 0 0]/A<</S/URI/URI(${u})>>>>`))});
+ const n=an,xr=len;
+ push(`xref\n0 ${n}\n0000000000 65535 f \n`+Array.from({length:n-1},(_,k)=>String(offs[k+1]).padStart(10,'0')+' 00000 n \n').join(''));
+ push(`trailer\n<</Size ${n}/Root 1 0 R/Info 3 0 R>>\nstartxref\n${xr}\n%%EOF\n`);
+ return new Blob(parts,{type:'application/pdf'});
+}
+async function buildPdf(r,prog){
+ const st=S.settings,insp=S.inspectors.find(i=>i.id===r.inspectorId),flat=r.rooms.flatMap(rm=>rm.defects.map(d=>({rm,d})));
+ try{await Promise.all(['600 40px Prompt','700 24px Sarabun','600 24px Sarabun','400 24px Sarabun'].map(f=>document.fonts.load(f)))}catch{}
+ const PW=1240,PH=1754,M=70,CW=PW-2*M,TOP=70,BOT=PH-110,OL='#7E7E66',OLD='#5c5c48';
+ const c=document.createElement('canvas');c.width=PW;c.height=PH;const x=c.getContext('2d');
+ const F=(w,sz,fam='Sarabun')=>`${w} ${sz}px '${fam}','Sarabun',sans-serif`;
+ const seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter('th',{granularity:'word'}):null;
+ const wrap1=(t,mw)=>{const ps=seg?[...seg.segment(t)].map(s=>s.segment):[...t],out=[];let cur='';for(const p of ps){if(cur&&x.measureText(cur+p).width>mw){out.push(cur.trimEnd());cur=p.trimStart()}else cur+=p}if(cur||!out.length)out.push(cur);return out};
+ const wrap=(t,mw)=>String(t??'').split('\n').flatMap(l=>wrap1(l,mw));
+ const path=(X,Y,w,h,rd)=>{const [a,b,cc,dd]=Array.isArray(rd)?rd:[rd,rd,rd,rd];x.beginPath();x.moveTo(X+a,Y);x.arcTo(X+w,Y,X+w,Y+h,b);x.arcTo(X+w,Y+h,X,Y+h,cc);x.arcTo(X,Y+h,X,Y,dd);x.arcTo(X,Y,X+w,Y,a);x.closePath()};
+ const fillR=(X,Y,w,h,rd,col)=>{path(X,Y,w,h,rd);x.fillStyle=col;x.fill()};
+ const strokeR=(X,Y,w,h,rd,col,lw)=>{path(X,Y,w,h,rd);x.strokeStyle=col;x.lineWidth=lw;x.stroke()};
+ const loadImg=src=>new Promise(res=>{if(!src)return res(null);const im=new Image();if(/^https?:/i.test(src))im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src});
+ const drawImg=(im,X,Y,w,h,rd)=>{x.save();path(X,Y,w,h,rd);x.clip();if(im){const s=Math.max(w/im.naturalWidth,h/im.naturalHeight),dw=im.naturalWidth*s,dh=im.naturalHeight*s;x.drawImage(im,X+(w-dw)/2,Y+(h-dh)/2,dw,dh)}else{x.fillStyle='#f4f6f5';x.fillRect(X,Y,w,h);x.fillStyle='#a7b0ad';x.font=F(400,22);x.textAlign='center';x.fillText('ไม่มีรูป',X+w/2,Y+h/2+8);x.textAlign='left'}x.restore()};
+ const fit=(t,mw,sz,w,fam)=>{let s=sz;do{x.font=F(w,s,fam)}while(x.measureText(t).width>mw&&--s>12)};
+ const pages=[];let links=[];
+ const blank=()=>{x.setTransform(1,0,0,1,0,0);x.fillStyle='#fff';x.fillRect(0,0,PW,PH);links=[]};
+ const done=async(i,total)=>{
+  x.fillStyle='#a3aeab';x.font=F(400,19);x.textAlign='center';x.fillText(`${st.company||''} · Home Inspection Report`,PW/2,PH-52);x.textAlign='right';x.fillText(`หน้า ${i}/${total}`,PW-M,PH-52);x.textAlign='left';
+  const b=await new Promise(res=>c.toBlob(res,'image/jpeg',0.82));if(!b)throw new Error('สร้างภาพหน้าไม่สำเร็จ');pages.push({jpg:new Uint8Array(await b.arrayBuffer()),w:PW,h:PH,links});
+ };
+ // ---- วางแผนหน้า (คำนวณความสูงก่อน) ----
+ const IW=396,IH=300,PAD=16,RX=M+IW+30,RW=CW-IW-30;
+ const cbs=d=>[['PASS',d.status==='PASS','#2f7a4a'],['NOT PASS',d.status==='NOT PASS','#c62828'],['MAJOR',d.level==='MAJOR','#a3222b'],['MINOR',d.level==='MINOR','#b98a1c']];
+ const meta=(d,rm)=>{x.font=F(700,21);let w=0;cbs(d).forEach(([l])=>w+=26+8+x.measureText(l).width+22);x.font=F(700,20);const aw=x.measureText('บริเวณ : '+rm.name).width;return{one:w+aw<=RW,h:w+aw<=RW?40:78}};
+ const itemH=(d,rm)=>{x.font=F(600,27);const L=wrap(d.desc||'-',RW);return Math.max(IH,L.length*40+22+18+meta(d,rm).h)+PAD*2+6};
+ const HDR=86,SIGN=280,plan=[[]];let y=TOP;
+ const np=()=>{plan.push([]);y=TOP};
+ for(const rm of r.rooms){if(!rm.defects.length)continue;
+  rm.defects.forEach((d,k)=>{const h=itemH(d,rm);
+   if(k===0){if(y+HDR+h>BOT&&y>TOP)np();plan.at(-1).push({t:'room',rm,cont:false});y+=HDR}
+   else if(y+h>BOT){np();plan.at(-1).push({t:'room',rm,cont:true});y+=HDR}
+   plan.at(-1).push({t:'item',d,rm,h});y+=h})}
+ if(!flat.length){plan.at(-1).push({t:'empty'});y+=120}
+ if(y+SIGN>BOT)np();plan.at(-1).push({t:'sign'});
+ const total=1+plan.length;
+ // ---- หน้า 1: ปก ----
+ prog&&prog(1,total);blank();
+ const s={total:flat.length,pass:flat.filter(o=>o.d.status==='PASS').length,np:flat.filter(o=>o.d.status==='NOT PASS').length,major:flat.filter(o=>o.d.level==='MAJOR').length,minor:flat.filter(o=>o.d.level==='MINOR').length};
+ const cover=r.cover||flat.find(o=>o.d.photos[0])?.d.photos[0]||'';let cy=TOP;
+ if(cover){const im=await loadImg(cover);drawImg(im,M,cy,CW,540,[22,22,0,0]);const g=x.createLinearGradient(0,cy+450,0,cy+540);g.addColorStop(0,'rgba(78,78,60,0)');g.addColorStop(1,'rgba(78,78,60,.9)');x.fillStyle=g;x.fillRect(M,cy+450,CW,90);cy+=540}
+ else{const g=x.createLinearGradient(M,0,M+CW,0);g.addColorStop(0,OLD);g.addColorStop(1,OL);fillR(M,cy,CW,70,[22,22,0,0],g);cy+=70}
+ cy+=44;let logoW=0;
+ if(st.logo){const lg=await loadImg(st.logo);if(lg){const h=90,w=Math.min(220,lg.naturalWidth*h/lg.naturalHeight);x.drawImage(lg,M+CW-w,cy-14,w,w*lg.naturalHeight/lg.naturalWidth);logoW=w+24}}
+ x.fillStyle=OL;x.font=F(700,22);x.fillText('HOME INSPECTION REPORT',M,cy);cy+=52;
+ x.fillStyle='#1c2330';x.font=F(600,40,'Prompt');wrap(repTitle(r),CW-logoW).forEach(l=>{x.fillText(l,M,cy);cy+=58});cy+=10;
+ const phone=st.phone||insp?.phone||'';
+ const rows=[[['ชื่อโครงการ',r.project],['ชื่อลูกค้า',r.customer]],[['บ้านเลขที่',r.house],['เลขที่รายงาน',r.code]],[['สถานที่ตั้ง',r.location]],[['วันที่ตรวจ',r.date?thDate(r.date):''],['ตรวจครั้งที่',`ครั้งที่ ${r.round||1}`]],[['เวลาตรวจ',r.timeSlot],['สภาพอากาศ',r.weather]],[['ผู้ตรวจ',insp?.name],['เลขใบประกอบวิชาชีพ',insp?.license]],[['เบอร์ติดต่อ',phone],null]];
+ const RH=58,kvH=rows.length*RH;strokeR(M,cy,CW,kvH,22,'#c9c9b6',3);
+ rows.forEach((row,i)=>{const ry=cy+i*RH;if(i){x.fillStyle='#ece9e1';x.fillRect(M+2,ry,CW-4,2)}
+  const cw=row.length===1?CW:CW/2;if(row.length===2){x.fillStyle='#ece9e1';x.fillRect(M+CW/2-1,ry+2,2,RH-4)}
+  row.forEach((cell,k)=>{if(!cell)return;const cx=M+k*cw;x.fillStyle='#6e6e58';x.font=F(400,23);x.fillText(cell[0],cx+24,ry+38);const lw=x.measureText(cell[0]).width;x.fillStyle='#1c2330';x.textAlign='right';fit(String(cell[1]||'-'),cw-lw-72,25,700);x.fillText(String(cell[1]||'-'),cx+cw-24,ry+38);x.textAlign='left'})});
+ cy+=kvH+26;
+ const tiles=[['รายการทั้งหมด',s.total,'#1c2330'],['PASS',s.pass,'#3b7d52'],['NOT PASS',s.np,'#b23a2e'],['ยังไม่ระบุ',s.total-s.pass-s.np,'#b98a1c'],['MAJOR',s.major,'#a3222b'],['MINOR',s.minor,'#a5741f']],tw=(CW-5*16)/6;
+ tiles.forEach(([l,v,col],i)=>{const tx=M+i*(tw+16);fillR(tx,cy,tw,118,20,'#fff');strokeR(tx,cy,tw,118,20,'#d6d6c8',2);x.save();path(tx,cy,tw,118,20);x.clip();x.fillStyle=OL;x.fillRect(tx,cy,tw,6);x.restore();
+  x.textAlign='center';x.fillStyle=col;x.font=F(600,44,'Prompt');x.fillText(String(v),tx+tw/2,cy+66);x.fillStyle='#5b6270';x.font=F(400,19);x.fillText(l,tx+tw/2,cy+98);x.textAlign='left'});
+ cy+=146;
+ if(s.total&&(s.pass||+r.round>1)){const pc=Math.round(s.pass/s.total*100);x.fillStyle='#5b6866';x.font=F(400,21);x.fillText('ความคืบหน้าการแก้ไข',M,cy);x.textAlign='right';x.font=F(700,21);x.fillText(`ผ่านแล้ว ${s.pass} จาก ${s.total} รายการ (${pc}%)`,M+CW,cy);x.textAlign='left';
+  fillR(M,cy+14,CW,16,8,'#edf1ef');if(pc){const g=x.createLinearGradient(M,0,M+CW*pc/100,0);g.addColorStop(0,'#a9a98f');g.addColorStop(1,OL);fillR(M,cy+14,Math.max(16,CW*pc/100),16,8,g)}cy+=60}
+ const folder=repFolder(),lks=[...(folder?[{label:'โฟลเดอร์รูปภาพ (Google Drive)',url:folder}]:[]),...(r.links||[])];
+ if(lks.length||r.notes){x.font=F(400,22);const nl=r.notes?wrap('หมายเหตุ: '+r.notes,CW-48):[];const maxL=Math.max(0,Math.floor((BOT-cy-40-lks.length*36)/34));const nl2=nl.slice(0,maxL);
+  const bh=24+lks.length*36+nl2.length*34+14;fillR(M,cy,CW,bh,18,'#faf6ef');let ly=cy+40;
+  lks.forEach(l=>{x.fillStyle='#1c2330';x.font=F(700,22);x.fillText('🔗',M+24,ly);x.fillStyle=OLD;x.font=F(600,22);const t=l.label||l.url;x.fillText(t,M+60,ly);const w=Math.min(x.measureText(t).width,CW-90);x.fillRect(M+60,ly+5,w,2);links.push({x:M+56,y:ly-26,w:w+8,h:36,url:l.url});ly+=36});
+  x.fillStyle='#374151';x.font=F(400,22);nl2.forEach(t=>{x.fillText(t,M+24,ly);ly+=34})}
+ await done(1,total);
+ // ---- หน้ารายการ ----
+ let no=0;
+ for(let pi=0;pi<plan.length;pi++){
+  prog&&prog(pi+2,total);blank();let yy=TOP;
+  for(const b of plan[pi]){
+   if(b.t==='room'){fillR(M,yy+14,CW,54,14,OL);x.fillStyle='#fff';x.font=F(700,26);const t=b.rm.name+(b.cont?' (ต่อ)':'');x.fillText(t,M+22,yy+50);const tw2=x.measureText(t).width;x.fillStyle='#f0f0e8';x.font=F(400,21);x.fillText(`(${b.rm.defects.length} รายการ)`,M+34+tw2,yy+50);yy+=HDR}
+   else if(b.t==='item'){no++;const d=b.d,ps=d.photos.slice(0,4),ims=await Promise.all(ps.map(loadImg)),px=M,py=yy+PAD,g=6;
+    if(!ims.length)drawImg(null,px,py,IW,IH,12);
+    else if(ims.length===1)drawImg(ims[0],px,py,IW,IH,12);
+    else if(ims.length===2){const w=(IW-g)/2;drawImg(ims[0],px,py,w,IH,12);drawImg(ims[1],px+w+g,py,w,IH,12)}
+    else{const w=(IW-g)/2,h=(IH-g)/2;if(ims.length===3){drawImg(ims[0],px,py,w,IH,12);drawImg(ims[1],px+w+g,py,w,h,12);drawImg(ims[2],px+w+g,py+h+g,w,h,12)}else ims.forEach((im,k)=>drawImg(im,px+(k%2)*(w+g),py+Math.floor(k/2)*(h+g),w,h,12))}
+    x.beginPath();x.arc(px+32,py+32,22,0,Math.PI*2);x.fillStyle='#fff';x.fill();x.strokeStyle='#d6d6c8';x.lineWidth=3;x.stroke();x.fillStyle=OLD;x.font=F(700,21);x.textAlign='center';x.fillText(String(no),px+32,py+40);x.textAlign='left';
+    x.font=F(600,27);x.fillStyle='#1c2330';let ty=py+30;wrap(d.desc||'-',RW).forEach(l=>{x.fillText(l,RX,ty);ty+=40});ty+=4;
+    x.strokeStyle='#e4e1d8';x.lineWidth=2;x.setLineDash([8,6]);x.beginPath();x.moveTo(RX,ty);x.lineTo(RX+RW,ty);x.stroke();x.setLineDash([]);ty+=40;
+    const mt=meta(d,b.rm);let cx=RX;
+    cbs(d).forEach(([l,on,col])=>{const bx=cx,by=ty-20;if(on){fillR(bx,by,24,24,5,col);x.strokeStyle='#fff';x.lineWidth=3.5;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(bx+6,by+12.5);x.lineTo(bx+10.5,by+17);x.lineTo(bx+18.5,by+7.5);x.stroke()}else strokeR(bx+1.5,by+1.5,21,21,4,'#2b2f36',2.6);
+     x.fillStyle=on?col:'#2b2f36';x.font=F(700,21);x.fillText(l,bx+34,ty);cx+=26+8+x.measureText(l).width+22});
+    x.fillStyle='#5b6270';x.font=F(700,20);const at='บริเวณ : '+b.rm.name;if(mt.one){x.textAlign='right';x.fillText(at,RX+RW,ty);x.textAlign='left'}else x.fillText(at,RX,ty+38);
+    x.fillStyle='#d32f2f';x.fillRect(M,yy+b.h-6,CW,6);yy+=b.h}
+   else if(b.t==='empty'){x.fillStyle='#888';x.font=F(400,24);x.textAlign='center';x.fillText('ยังไม่มีรายการ',PW/2,yy+70);x.textAlign='left';yy+=120}
+   else if(b.t==='sign'){yy+=90;const cw2=(CW-80)/2;[[`ผู้ตรวจ`,insp?.name,insp?.license?`เลขทะเบียน กว. ${insp.license}`:''],['ลูกค้า / ผู้รับรายงาน',r.customer,'']].forEach(([l,nm,sub],k)=>{const sx=M+k*(cw2+80);x.fillStyle=OL;x.fillRect(sx,yy+90,cw2,2);x.textAlign='center';x.fillStyle='#7b8986';x.font=F(400,22);x.fillText(l,sx+cw2/2,yy+126);x.fillStyle='#2d3a38';x.font=F(700,23);x.fillText(`( ${nm||'..............................'} )`,sx+cw2/2,yy+160);if(sub){x.fillStyle='#7b8986';x.font=F(400,19);x.fillText(sub,sx+cw2/2,yy+190)}x.textAlign='left'});yy+=SIGN}
+  }
+  await done(pi+2,total);
+ }
+ return{blob:pdfFile(pages,repTitle(r)),n:pages.length};
+}
+async function makePdf(){
+ if(!curRep)return;await flushRep();const r=curRep;
+ toast('กำลังสร้าง PDF...',0);
+ try{
+  const {blob,n}=await buildPdf(r,(i,t)=>toast(`กำลังสร้าง PDF หน้า ${i}/${t}...`,0));
+  pdfBlob=blob;pdfName=fileSafe(repTitle(r))+'.pdf';
+  $('pdfInfo').textContent=`${pdfName} · ${n} หน้า · ${(blob.size/1048576).toFixed(1)} MB`;
+  const f=new File([blob],pdfName,{type:'application/pdf'});
+  $('pdfShare').classList.toggle('hidden',!(navigator.canShare&&navigator.canShare({files:[f]})));
+  $('toast').classList.add('hidden');openModal('mPdf');
+ }catch(e){console.error(e);toast('⚠️ สร้าง PDF ไม่สำเร็จ: '+(e.message||e),6000)}
+}
+async function pdfShare(){try{await navigator.share({files:[new File([pdfBlob],pdfName,{type:'application/pdf'})],title:pdfName})}catch(e){if(e.name!=='AbortError')toast('แชร์ไม่สำเร็จ ลองกด "บันทึกไฟล์" แทน',4500)}}
+function pdfSave(){dlBlob(pdfName,pdfBlob);toast('บันทึกไฟล์ PDF แล้ว ✅',3000)}
+function pdfOpen(){const u=URL.createObjectURL(pdfBlob);window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),120000)}
 
 /* ===== ตั้งค่า ===== */
 let tmpLogo='';
