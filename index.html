@@ -189,7 +189,9 @@ details.card[open] summary::before{content:'▼ '}
  .cal .d{min-height:66px;padding:2px}
  .cal .n{font-size:12px;width:22px;height:22px}
  .cal .wd{font-size:12px}
- .ev{font-size:10.5px;padding:0 2px;border-left-width:3px}
+ .ev{font-size:11px;padding:1px 2px;border-left-width:3px;text-overflow:clip}
+ .ev .evn{display:none}
+ .ev.lo{background:#fde68a;outline-color:#b45309}
  .defect{grid-template-columns:22px 84px 1fr}
  .dthumb,.nophoto{width:84px;height:64px}
 }
@@ -1690,7 +1692,7 @@ function renderCal(){
  let h=['อา','จ','อ','พ','พฤ','ศ','ส'].map(w=>`<div class="wd">${w}</div>`).join('');
  for(let i=0;i<weeks*7;i++){
   const d=new Date(start);d.setDate(start.getDate()+i);const ds=ymd(d),hol=S.holidays.filter(x=>x.date===ds);
-  h+=`<div class="d ${d.getMonth()!==m?'out':''} ${ds===t?'today':''} ${hol.length?'hol':''}" onclick="openDay('${ds}')"><span class="n">${d.getDate()}</span>${hol.map(x=>`<div class="ev h">🔴 ${esc(x.name)}</div>`).join('')}${jobsOn(ds).map(j=>`<div class="ev ${j.source==='own'?'':'friend'} ${+j.round>1?'r2':''} ${j.done?'done':''} ${j.locked?'lock':''} ${j.lockOnly?'lo':''}">${j.locked?'🔒':''}${esc(startTime(j.timeSlot)||(j.lockOnly?'ทั้งวัน':'•'))} ${esc(j.lockOnly&&!j.project?'ล็อคคิว':j.project)}</div>`).join('')}</div>`;
+  h+=`<div class="d ${d.getMonth()!==m?'out':''} ${ds===t?'today':''} ${hol.length?'hol':''}" onclick="openDay('${ds}')"><span class="n">${d.getDate()}</span>${hol.map(x=>`<div class="ev h">🔴 ${esc(x.name)}</div>`).join('')}${jobsOn(ds).map(j=>`<div class="ev ${j.source==='own'?'':'friend'} ${+j.round>1?'r2':''} ${j.done?'done':''} ${j.locked?'lock':''} ${j.lockOnly?'lo':''}">${j.locked?'🔒':''}<span class="evt">${esc(startTime(j.timeSlot)||(j.lockOnly?'ทั้งวัน':'•'))}</span><span class="evn"> ${esc(j.lockOnly&&!j.project?'ล็อคคิว':j.project)}</span></div>`).join('')}</div>`;
  }
  $('calGrid').innerHTML=h;$('calLbl').textContent=`เดือน ${m+1}/${be(y)}`;
  if(!$('hDate').value)$('hDate').value=ymd(new Date(y,m,1));
