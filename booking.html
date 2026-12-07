@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10293a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="จองคิว">
+<link rel="apple-touch-icon" sizes="180x180" href="book-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="book-192.png">
 <title>จองคิวตรวจบ้าน</title>
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -183,7 +188,7 @@ async function load(){
  $('load').classList.add('hidden');
  ADM=!!C.admin;$('pinBox').classList.add('hidden');if(ADM&&PIN)$('logout').classList.remove('hidden');
  if(AK&&!ADM){$('closed').classList.remove('hidden');$('closed').querySelector('h2').textContent='ลิงก์แอดมินไม่ถูกต้องหรือหมดอายุ';$('closedMsg').textContent='ขอลิงก์แอดมินใหม่จากเจ้าของคิว';return}
- if(ADM){$('ttl').textContent='ล็อคคิว (แอดมิน)';$('admTag').classList.remove('hidden');$('loBox').classList.remove('hidden');$('admF').classList.remove('hidden');$('custom').classList.remove('hidden');$('byL').innerHTML='ชื่อแอดมิน (ผู้ล็อคคิว)';$('by').placeholder='เช่น น้องเมย์';$('goBtn').textContent='🔒 ล็อคคิวให้';document.title='ล็อคคิว (แอดมิน)'}
+ if(ADM){$('ttl').textContent='ล็อคคิว (แอดมิน)';$('admTag').classList.remove('hidden');$('loBox').classList.remove('hidden');$('admF').classList.remove('hidden');$('custom').classList.remove('hidden');$('byL').innerHTML='ชื่อแอดมิน (ผู้ล็อคคิว)';$('by').placeholder='เช่น น้องเมย์';$('goBtn').textContent='🔒 ล็อคคิวให้';document.title='ล็อคคิว (แอดมิน)';document.querySelector('meta[name=apple-mobile-web-app-title]').content='ล็อคคิว'}
  if(!C.open&&!ADM){$('closed').classList.remove('hidden');$('closedMsg').textContent=[C.phone?'โทร '+C.phone:'',C.lineId?'LINE '+C.lineId:''].filter(Boolean).join(' · ');return}
  try{$('by').value=localStorage.getItem('bk_by')||''}catch{}
  $('f').classList.remove('hidden');renderDays();
@@ -227,7 +232,8 @@ async function submitBook(force){
  const d={a:'book',date:selDay,slot:selSlot};['name','phone','project','house','houseType','round','by','note','source','fee'].forEach(k=>d[k]=$(k).value.trim());
  if(ADM){d.ak=AK;d.pin=PIN;d.lockOnly=$('lockOnly').checked;d.force=!!force;if(d.lockOnly)['name','phone','project','house','houseType'].forEach(k=>d[k]='')}
  if(!(ADM&&d.lockOnly)&&(!d.name||!d.phone||!d.project||!d.house)){err.textContent='กรุณากรอกข้อมูลที่มี * ให้ครบ';err.classList.remove('hidden');return}
- const b=$('goBtn');b.disabled=true;b.textContent='⏳ กำลังล็อคคิว...';
+ if(!(ADM&&d.lockOnly)&&!ADM&&d.phone.replace(/\D/g,'').length<9){err.textContent='เบอร์โทรไม่ถูกต้อง (อย่างน้อย 9 หลัก)';err.classList.remove('hidden');return}
+ const b=$('goBtn'),bt=b.textContent;b.disabled=true;b.textContent='⏳ กำลังล็อคคิว...';
  try{
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)});const res=await r.json();
   if(!res.ok){
@@ -243,7 +249,7 @@ async function submitBook(force){
   slipBlob=await drawSlip(lastBook);$('slip').src=URL.createObjectURL(slipBlob);
   const f=new File([slipBlob],'ใบนัด.png',{type:'image/png'});$('shareBtn').classList.toggle('hidden',!(navigator.canShare&&navigator.canShare({files:[f]})));
  }catch(e){err.textContent='เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่';err.classList.remove('hidden')}
- finally{b.disabled=false;b.textContent='🔒 ล็อคคิว'}
+ finally{b.disabled=false;b.textContent=bt}
 }
 const slipName=()=>`ใบนัด ${lastBook.ref||''} ${lastBook.project||''}`.trim().replace(/[\/\\:*?"<>|]/g,'-')+'.png';
 async function shareSlip(){try{await navigator.share({files:[new File([slipBlob],slipName(),{type:'image/png'})],title:'ใบนัดหมายตรวจบ้าน'})}catch(e){if(e.name!=='AbortError')toast('แชร์ไม่สำเร็จ ใช้ "บันทึกรูป" แทน')}}

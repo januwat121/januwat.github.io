@@ -771,6 +771,13 @@ function doPost(e){
   let d={};try{d=JSON.parse(e.postData.contents)}catch(x){return out_({ok:false,error:'ข้อมูลไม่ถูกต้อง'})}
   if(d.a==='config'){if(d.key!==KEY)return out_({ok:false,error:'รหัสลับไม่ถูกต้อง'});props_().setProperty('CFG',JSON.stringify(d.cfg||{}));return out_({ok:true})}
   if(d.a==='book')return book_(d);
+  if(d.a==='cal'){// แอปส่งมาให้แก้/ลบนัดใน Google Calendar ของคิวที่จองออนไลน์ (กรณีไม่ได้เปิด "ส่งงานเข้า Google Calendar" ในแอป)
+    if(d.key!==KEY)return out_({ok:false,error:'รหัสลับไม่ถูกต้อง'});
+    try{const ev=CalendarApp.getEventById(String(d.id||'').replace(/@google\.com$/,'')+'@google.com');if(!ev)return out_({ok:true,missing:true});
+      if(d.op==='del')ev.deleteEvent();
+      else{if(d.title)ev.setTitle(String(d.title).slice(0,300));if(d.desc!=null)ev.setDescription(String(d.desc).slice(0,4000));
+        if(d.start&&d.end)ev.setTime(new Date(d.start),new Date(d.end));else if(/^\d{4}-\d{2}-\d{2}$/.test(d.date||''))ev.setAllDayDate(new Date(d.date+'T00:00:00+07:00'))}
+      return out_({ok:true})}catch(x){return out_({ok:false,error:String(x)})}}
   return out_({ok:false,error:'action'});
 }
 function clean_(s,n){return String(s==null?'':s).replace(/[\u0000-\u001f]/g,' ').trim().slice(0,n||200)}
@@ -816,7 +823,6 @@ function setup(){
   if(MAKE_CALENDAR_EVENT)CalendarApp.getDefaultCalendar();
   Logger.log('พร้อมใช้งาน ✅ ตารางเก็บคิว: '+sh.getParent().getUrl()+'  อีเมลแจ้งเตือน: '+(NOTIFY_EMAIL||Session.getEffectiveUser().getEmail()));
 }
-
 </script>
 
 <!-- SLIP MODAL -->
@@ -1497,14 +1503,22 @@ async function runG(j){
  if(again){const c=getJob(j.id);if(c&&needSync(c))await runG(c)}
 }
 function autoG(j,gesture){
- j.gDirty=true;saveMeta();
+ j.gDirty=true;saveMeta();bookCalSync(j,'upd');
  if(!gOn()||!needSync(j))return;
  if(!tokOk()&&!(gesture&&S.account))return;
  getToken().then(()=>runG(j)).then(()=>rerender()).catch(e=>{console.warn(e);toast('⚠️ ซิงก์ Google ไม่สำเร็จ: '+e.message,4500)});
 }
 function pendingG(){return S.jobs.filter(needSync).length+(S.settings.holCal?S.holidays.filter(h=>!h.calId).length:0)+S.gTrash.length}
-function trashG(j){if(j.calId&&S.settings.useCal)S.gTrash.push({t:'cal',id:j.calId});if(j.taskId&&S.settings.useTasks)S.gTrash.push({t:'task',id:j.taskId})}
-async function flushTrash(){const keep=[];for(const x of S.gTrash){try{await gfetch((x.t==='cal'?CAL:TASKS)+'/'+x.id,{method:'DELETE'})}catch(e){if(![404,410].includes(e.status))keep.push(x)}}S.gTrash=keep;saveMeta()}
+// คิวที่จองออนไลน์: นัดใน Google Calendar ถูกสร้างโดย Apps Script → ถ้าไม่ได้เปิด "ส่งเข้า Calendar" ในแอป ให้ Apps Script แก้/ลบให้แทน
+const bkCalT={};
+function bookCalSync(j,op){
+ if(!j||!j.bookId||!j.calId||S.settings.useCal||!/^https:\/\/script\.google(usercontent)?\.com\//.test(S.settings.bookUrl||''))return;
+ clearTimeout(bkCalT[j.id]);
+ const run=()=>{delete bkCalT[j.id];const r=j.date&&jobRange(j);bookPost({a:'cal',key:bookKey(),id:j.calId,op,title:calBody(j).summary,desc:jobDetails(j),...(r?{start:r[0].toISOString(),end:r[1].toISOString()}:{date:j.date||''})}).catch(e=>console.warn('bookCal',e))};
+ if(op==='del')run();else bkCalT[j.id]=setTimeout(run,2500);
+}
+function trashG(j){bookCalSync(j,'del');if(j.calId&&S.settings.useCal)S.gTrash.push({t:'cal',id:j.calId});if(j.taskId&&S.settings.useTasks)S.gTrash.push({t:'task',id:j.taskId})}
+async function flushTrash(){const keep=[];for(const x of S.gTrash){try{await gfetch((x.t==='cal'?CAL:TASKS)+'/'+x.id,{method:'DELETE'})}catch(e){if(![400,403,404,410].includes(e.status))keep.push(x)}}S.gTrash=keep;saveMeta()}
 async function holUpsert(h){h.calId=(await gfetch(CAL,{method:'POST',headers:JSONH,body:JSON.stringify({summary:'🔴 '+h.name,start:{date:h.date},end:{date:nextDay(h.date)},colorId:'11'})})).id}
 async function syncOne(id){const j=getJob(id);try{await getToken();toast('กำลังส่งเข้า Google...',0);j.gDirty=true;await flushTrash();await runG(j);rerender();toast('ส่งเข้า Google แล้ว ✅')}catch(e){saveMeta();toast('⚠️ '+e.message,5000)}}
 async function syncAllG(){
@@ -1791,7 +1805,7 @@ function pushHol(h){
 }
 function addHoliday(){const d=$('hDate').value;if(!d)return toast('เลือกวันที่');pushHol({id:uid(),date:d,name:$('hName').value.trim()||'วันหยุด',calId:''});$('hName').value=''}
 function addHolidayOn(d){const n=prompt('ชื่อวันหยุด','วันหยุด');if(n===null)return;pushHol({id:uid(),date:d,name:n.trim()||'วันหยุด',calId:''})}
-function rmHoliday(id){const h=S.holidays.find(x=>x.id===id);if(!confirm('ลบวันหยุดนี้?'))return;if(h.calId)S.gTrash.push({t:'cal',id:h.calId});S.holidays=S.holidays.filter(x=>x!==h);saveMeta();if(tokOk()&&S.gTrash.length)flushTrash().catch(()=>{});if(view==='cal')renderCal();if(dayOpen)renderDay()}
+function rmHoliday(id){const h=S.holidays.find(x=>x.id===id);if(!h)return;if(!confirm('ลบวันหยุดนี้?'))return;if(h.calId&&(S.settings.holCal||S.settings.useCal))S.gTrash.push({t:'cal',id:h.calId});S.holidays=S.holidays.filter(x=>x!==h);saveMeta();if(tokOk()&&S.gTrash.length)flushTrash().catch(()=>{});if(view==='cal')renderCal();if(dayOpen)renderDay()}
 function gcalHol(id){const h=S.holidays.find(x=>x.id===id);window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('🔴 '+h.name)+'&dates='+h.date.replace(/-/g,'')+'/'+nextDay(h.date).replace(/-/g,'')+'&ctz=Asia/Bangkok','_blank')}
 function openDay(ds){dayOpen=ds;renderDay();openModal('mDay')}
 function renderDay(){
@@ -2117,7 +2131,7 @@ async function buildPdf(r,prog){
  const c=document.createElement('canvas');c.width=PW;c.height=PH;const x=c.getContext('2d');
  const F=(w,sz,fam='Sarabun')=>`${w} ${sz}px '${fam}','Sarabun',sans-serif`;
  const seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter('th',{granularity:'word'}):null;
- const wrap1=(t,mw)=>{const ps=seg?[...seg.segment(t)].map(s=>s.segment):[...t],out=[];let cur='';for(const p of ps){if(cur&&x.measureText(cur+p).width>mw){out.push(cur.trimEnd());cur=p.trimStart()}else cur+=p}if(cur||!out.length)out.push(cur);return out};
+ const wrap1=(t,mw)=>{const ps=seg?[...seg.segment(t)].map(s=>s.segment):[...t],out=[];let cur='';for(let p of ps){if(cur&&x.measureText(cur+p).width>mw){out.push(cur.trimEnd());cur='';p=p.trimStart()}if(!cur&&x.measureText(p).width>mw){for(const ch of p){if(cur&&x.measureText(cur+ch).width>mw){out.push(cur);cur=''}cur+=ch}}else cur+=p}if(cur||!out.length)out.push(cur);return out};
  const wrap=(t,mw)=>String(t??'').split('\n').flatMap(l=>wrap1(l,mw));
  const path=(X,Y,w,h,rd)=>{const [a,b,cc,dd]=Array.isArray(rd)?rd:[rd,rd,rd,rd];x.beginPath();x.moveTo(X+a,Y);x.arcTo(X+w,Y,X+w,Y+h,b);x.arcTo(X+w,Y+h,X,Y+h,cc);x.arcTo(X,Y+h,X,Y,dd);x.arcTo(X,Y,X+w,Y,a);x.closePath()};
  const fillR=(X,Y,w,h,rd,col)=>{path(X,Y,w,h,rd);x.fillStyle=col;x.fill()};
@@ -2135,7 +2149,8 @@ async function buildPdf(r,prog){
  const IW=396,IH=300,PAD=16,RX=M+IW+30,RW=CW-IW-30;
  const cbs=d=>[['PASS',d.status==='PASS','#2f7a4a'],['NOT PASS',d.status==='NOT PASS','#c62828'],['MAJOR',d.level==='MAJOR','#a3222b'],['MINOR',d.level==='MINOR','#b98a1c']];
  const meta=(d,rm)=>{x.font=F(700,21);let w=0;cbs(d).forEach(([l])=>w+=26+8+x.measureText(l).width+22);x.font=F(700,20);const aw=x.measureText('บริเวณ : '+rm.name).width;return{one:w+aw<=RW,h:w+aw<=RW?40:78}};
- const itemH=(d,rm)=>{x.font=F(600,27);const L=wrap(d.desc||'-',RW);return Math.max(IH,L.length*40+22+18+meta(d,rm).h)+PAD*2+6};
+ const MAXL=Math.floor((BOT-TOP-86-PAD*2-6-22-18-78)/40),dLines=d=>{x.font=F(600,27);const L=wrap(d.desc||'-',RW);if(L.length>MAXL){L.length=MAXL;L[MAXL-1]=L[MAXL-1].replace(/.{0,2}$/,'')+'…'}return L};
+ const itemH=(d,rm)=>{const L=dLines(d);return Math.max(IH,L.length*40+22+18+meta(d,rm).h)+PAD*2+6};
  const HDR=86,SIGN=280,plan=[[]];let y=TOP;
  const np=()=>{plan.push([]);y=TOP};
  for(const rm of r.rooms){if(!rm.defects.length)continue;
@@ -2187,7 +2202,7 @@ async function buildPdf(r,prog){
     else if(ims.length===2){const w=(IW-g)/2;drawImg(ims[0],px,py,w,IH,12);drawImg(ims[1],px+w+g,py,w,IH,12)}
     else{const w=(IW-g)/2,h=(IH-g)/2;if(ims.length===3){drawImg(ims[0],px,py,w,IH,12);drawImg(ims[1],px+w+g,py,w,h,12);drawImg(ims[2],px+w+g,py+h+g,w,h,12)}else ims.forEach((im,k)=>drawImg(im,px+(k%2)*(w+g),py+Math.floor(k/2)*(h+g),w,h,12))}
     x.beginPath();x.arc(px+32,py+32,22,0,Math.PI*2);x.fillStyle='#fff';x.fill();x.strokeStyle='#d6d6c8';x.lineWidth=3;x.stroke();x.fillStyle=OLD;x.font=F(700,21);x.textAlign='center';x.fillText(String(no),px+32,py+40);x.textAlign='left';
-    x.font=F(600,27);x.fillStyle='#1c2330';let ty=py+30;wrap(d.desc||'-',RW).forEach(l=>{x.fillText(l,RX,ty);ty+=40});ty+=4;
+    const DL=dLines(d);x.font=F(600,27);x.fillStyle='#1c2330';let ty=py+30;DL.forEach(l=>{x.fillText(l,RX,ty);ty+=40});ty+=4;
     x.strokeStyle='#e4e1d8';x.lineWidth=2;x.setLineDash([8,6]);x.beginPath();x.moveTo(RX,ty);x.lineTo(RX+RW,ty);x.stroke();x.setLineDash([]);ty+=40;
     const mt=meta(d,b.rm);let cx=RX;
     cbs(d).forEach(([l,on,col])=>{const bx=cx,by=ty-20;if(on){fillR(bx,by,24,24,5,col);x.strokeStyle='#fff';x.lineWidth=3.5;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(bx+6,by+12.5);x.lineTo(bx+10.5,by+17);x.lineTo(bx+18.5,by+7.5);x.stroke()}else strokeR(bx+1.5,by+1.5,21,21,4,'#2b2f36',2.6);
@@ -2247,8 +2262,7 @@ async function pdfEmbedded(buf){
  const m=s.match(/\/Type\/EmbeddedFile\/Subtype\/application#2Fjson(\/Filter\/FlateDecode)?\/Length (\d+)[^]*?stream\n/);
  if(!m)return null;
  const st=m.index+m[0].length;let b=u8.slice(st,st+(+m[2]));
- if(m[1])b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
- try{const d=JSON.parse(new TextDecoder().decode(b));return d&&d.app==='defect-report'&&d.report?d.report:null}catch{return null}
+ try{if(m[1])b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());const d=JSON.parse(new TextDecoder().decode(b));return d&&d.app==='defect-report'&&d.report?d.report:null}catch{return null}
 }
 async function pdfImgToJpeg(o){
  if(!o)return '';const c=document.createElement('canvas'),w=o.width,h=o.height;if(!w||!h)return '';
@@ -2403,7 +2417,7 @@ function renderL(k){
 }
 function addItem(k){
  if(k==='inspectors'){const name=$('aInsName').value.trim();if(!name)return toast('ใส่ชื่อผู้ตรวจ');S.inspectors.push({id:uid(),name,license:$('aInsLic').value.trim(),phone:$('aInsTel').value.trim()});['aInsName','aInsLic','aInsTel'].forEach(x=>$(x).value='')}
- else if(k==='phrases'){const text=$('a_phrases').value.trim();if(!text)return;S.phrases.push({id:uid(),text,level:$('aPhLv').value});$('a_phrases').value=''}
+ else if(k==='phrases'){const text=$('a_phrases').value.trim();if(!text)return;if(S.phrases.some(p=>p.text===text))return toast('มีวลีนี้อยู่แล้ว');S.phrases.push({id:uid(),text,level:$('aPhLv').value});$('a_phrases').value=''}
  else{const v=$('a_'+k).value.trim();if(!v)return;if(S[k].includes(v))return toast('มีอยู่แล้ว');S[k].push(v);$('a_'+k).value=''}
  saveMeta();renderL(k);
 }
@@ -2414,7 +2428,7 @@ function edItem(k,i){
  const a=S[k];
  if(k==='inspectors'){const it=a[i],n=prompt('ชื่อผู้ตรวจ',it.name);if(n===null)return;const l=prompt('เลขทะเบียน กว.',it.license);if(l===null)return;const p=prompt('เบอร์โทร',it.phone);if(p===null)return;Object.assign(it,{name:n.trim()||it.name,license:l.trim(),phone:p.trim()})}
  else if(k==='phrases'){const v=prompt('แก้ไขวลี',a[i].text);if(!v?.trim())return;a[i].text=v.trim()}
- else{const v=prompt('แก้ไข',a[i]);if(!v?.trim())return;a[i]=v.trim()}
+ else{const v=prompt('แก้ไข',a[i]);if(!v?.trim())return;if(a.some((o,k)=>k!==i&&o===v.trim()))return toast('มีอยู่แล้ว');a[i]=v.trim()}
  saveMeta();renderL(k);
 }
 
@@ -2454,7 +2468,7 @@ async function importFile(inp){
  if(/\.zip$/i.test(f.name)||/zip/.test(f.type)){try{await importZip(f)}catch(e){console.warn(e);toast('⚠️ ไฟล์ ZIP ไม่ถูกต้อง',4000)}return}
  try{
   const d=JSON.parse(await f.text());
-  if(d.report){const r=d.report;if(S.repIndex.some(x=>x.id===r.id)&&!confirm('มีรายงานนี้อยู่แล้ว เขียนทับ?'))return;r.updated=Date.now();await DB.set('rep:'+r.id,r);const i=S.repIndex.findIndex(x=>x.id===r.id),e=idxOf(r);if(i<0)S.repIndex.push(e);else S.repIndex[i]=e;saveMeta();rerender();return toast('นำเข้ารายงานแล้ว ✅')}
+  if(d.report){const r=d.report;if(!r.id||!Array.isArray(r.rooms))throw 0;if(S.repIndex.some(x=>x.id===r.id)&&!confirm('มีรายงานนี้อยู่แล้ว เขียนทับ?'))return;dropRepSave(r.id);if(curRep?.id===r.id)curRep=r;r.updated=Date.now();await DB.set('rep:'+r.id,r);const i=S.repIndex.findIndex(x=>x.id===r.id),e=idxOf(r);if(i<0)S.repIndex.push(e);else S.repIndex[i]=e;saveMeta();rerender();return toast('นำเข้ารายงานแล้ว ✅')}
   if(d.meta){if(!confirm('แทนที่ข้อมูลทั้งหมดในเครื่องนี้ด้วยไฟล์สำรอง?'))return;toast('กำลังนำเข้า...',0);await replaceAll(d.meta,d.reports||[]);go(tab);return toast('นำเข้าข้อมูลแล้ว ✅')}
   if(Array.isArray(d.jobs)){if(!confirm('ไฟล์นี้มาจากแอปเวอร์ชันแรก\nแทนที่ข้อมูลทั้งหมดในเครื่องนี้?'))return;toast('กำลังนำเข้า...',0);dropRepSave();const keepIds=S.repIndex.map(r=>r.id);const m=await migrateOld(d);for(const id of keepIds)if(!m.repIndex.some(r=>r.id===id))await DB.del('rep:'+id);const acct=S.account;S=normalize(m);S.account=acct;curRep=null;await flushMeta();markDirty();go(tab);return toast('นำเข้าข้อมูลแล้ว ✅')}
   throw 0;
