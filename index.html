@@ -1019,7 +1019,7 @@ let view='jobs',tab='jobs',dayOpen=null;
 const now0=new Date();let calY=now0.getFullYear(),calM=now0.getMonth(),incY=calY,incM=calM;
 function renderTabs(){$('tabs').innerHTML=TABS.map(([k,ic,l])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')"><i>${ic}</i><span>${l}</span></button>`).join('')}
 function go(v){
- if(view==='rep'&&curRep){const r=curRep,leaving=v!=='prev';Promise.resolve(flushRep()).then(()=>{if(leaving&&S.settings.autoPhotos&&tokOk()&&phStats(r).b<phStats(r).t)backupPhotos(r).then(n=>{putRep(r);if(n)toast(`สำรองรูป ${n} รูปลง Drive แล้ว ✅`)}).catch(e=>{putRep(r);console.warn(e)});if(leaving&&S.settings.autoBackup&&tokOk()&&repDirty(r))backupRep(r).then(()=>{if(view==='book')renderBook()}).catch(e=>console.warn(e))})}
+ if(view==='rep'&&curRep){const r=curRep,leaving=v!=='prev';Promise.resolve(flushRep()).then(()=>{if(leaving&&S.settings.autoPhotos&&tokOk()&&!isOff()&&phStats(r).b<phStats(r).t)backupPhotos(r).then(n=>{putRep(r);if(n)toast(`สำรองรูป ${n} รูปลง Drive แล้ว ✅`)}).catch(e=>{putRep(r);console.warn(e)});if(leaving&&S.settings.autoBackup&&tokOk()&&!isOff()&&repDirty(r))backupRep(r).then(()=>{if(view==='book')renderBook()}).catch(e=>console.warn(e))})}
  document.querySelectorAll('.modal').forEach(m=>m.classList.add('hidden'));dayOpen=null;
  view=v;if(MAIN.includes(v))tab=v;
  Object.entries(SEC).forEach(([k,id])=>$(id).classList.toggle('hidden',k!==v));
@@ -1318,8 +1318,10 @@ function needScopes(){const s=S.settings,a=[SC_DRIVE,SC_EMAIL];if(s.useTasks)a.p
 const tokOk=()=>!!tok.t&&Date.now()<tok.exp&&needScopes().every(x=>(tok.scope||'').split(' ').includes(x));
 function clearTok(){tok={t:null,exp:0,scope:''};try{localStorage.removeItem('gtok')}catch{}}
 // แก้บั๊ก: เรียกหลายจุดพร้อมกันจะเปิดหน้าต่างล็อกอินซ้อนกันหลายอัน — ตอนนี้ใช้คำขอเดียวร่วมกัน
+const isOff=()=>navigator.onLine===false,OFF_MSG='ไม่มีอินเทอร์เน็ต — ข้อมูลบันทึกในเครื่องแล้ว จะส่งให้อัตโนมัติเมื่อกลับมาออนไลน์';
 function getToken(){
  if(tokOk())return Promise.resolve(tok.t);
+ if(isOff())return Promise.reject(new Error(OFF_MSG));
  if(tokP)return tokP;
  tokP=new Promise((res,rej)=>{
   const s=S.settings;
@@ -1343,6 +1345,7 @@ function getToken(){
  return tokP;
 }
 async function gfetch(url,opt={}){
+ if(isOff())throw new Error(OFF_MSG);
  const t=await getToken();
  const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
  if(r.status===401)clearTok();
@@ -1504,7 +1507,7 @@ async function runG(j){
 }
 function autoG(j,gesture){
  j.gDirty=true;saveMeta();bookCalSync(j,'upd');
- if(!gOn()||!needSync(j))return;
+ if(!gOn()||!needSync(j)||isOff())return;
  if(!tokOk()&&!(gesture&&S.account))return;
  getToken().then(()=>runG(j)).then(()=>rerender()).catch(e=>{console.warn(e);toast('⚠️ ซิงก์ Google ไม่สำเร็จ: '+e.message,4500)});
 }
@@ -1514,9 +1517,16 @@ const bkCalT={};
 function bookCalSync(j,op){
  if(!j||!j.bookId||!j.calId||S.settings.useCal||!/^https:\/\/script\.google(usercontent)?\.com\//.test(S.settings.bookUrl||''))return;
  clearTimeout(bkCalT[j.id]);
- const run=()=>{delete bkCalT[j.id];const r=j.date&&jobRange(j);bookPost({a:'cal',key:bookKey(),id:j.calId,op,title:calBody(j).summary,desc:jobDetails(j),...(r?{start:r[0].toISOString(),end:r[1].toISOString()}:{date:j.date||''})}).catch(e=>console.warn('bookCal',e))};
+ const run=()=>{delete bkCalT[j.id];const r=j.date&&jobRange(j);bookCalSend(j.id,{a:'cal',key:bookKey(),id:j.calId,op,title:calBody(j).summary,desc:jobDetails(j),...(r?{start:r[0].toISOString(),end:r[1].toISOString()}:{date:j.date||''})})};
  if(op==='del')run();else bkCalT[j.id]=setTimeout(run,2500);
 }
+// ถ้าส่งไม่ได้ (ไม่มีเน็ต) เก็บคิวไว้ในเครื่อง แล้วส่งให้เมื่อกลับมาออนไลน์
+const bkQ=()=>{try{return JSON.parse(localStorage.getItem('bkCalQ')||'{}')}catch{return{}}},bkQset=q=>{try{localStorage.setItem('bkCalQ',JSON.stringify(q))}catch{}};
+function bookCalSend(id,body){
+ const q=bkQ();q[id]=body;bkQset(q);if(isOff())return;
+ bookPost(body).then(()=>{const q=bkQ();if(JSON.stringify(q[id])===JSON.stringify(body)){delete q[id];bkQset(q)}}).catch(e=>console.warn('bookCal',e));
+}
+function bookCalFlush(){if(isOff()||!/^https:\/\/script\.google/.test(S.settings.bookUrl||''))return;const q=bkQ();for(const id in q)bookCalSend(id,q[id])}
 function trashG(j){bookCalSync(j,'del');if(j.calId&&S.settings.useCal)S.gTrash.push({t:'cal',id:j.calId});if(j.taskId&&S.settings.useTasks)S.gTrash.push({t:'task',id:j.taskId})}
 async function flushTrash(){const keep=[];for(const x of S.gTrash){try{await gfetch((x.t==='cal'?CAL:TASKS)+'/'+x.id,{method:'DELETE'})}catch(e){if(![400,403,404,410].includes(e.status))keep.push(x)}}S.gTrash=keep;saveMeta()}
 async function holUpsert(h){h.calId=(await gfetch(CAL,{method:'POST',headers:JSONH,body:JSON.stringify({summary:'🔴 '+h.name,start:{date:h.date},end:{date:nextDay(h.date)},colorId:'11'})})).id}
@@ -1587,7 +1597,8 @@ function setSyncUI(){
   b.classList.toggle('hidden',!on);
   if(on){
    let t,c='';
-   if(syncing)t='⏳ ซิงก์...';
+   if(isOff()){t='📴 ออฟไลน์';c='need'}
+   else if(syncing)t='⏳ ซิงก์...';
    else if(syncErr){t='⚠️ ซิงก์';c='err'}
    else if(!tokOk()){t='☁️ ซิงก์';c='need'}
    else if(localDirty)t='☁️ รอซิงก์';
@@ -1596,10 +1607,11 @@ function setSyncUI(){
   }
  }
  const st=$('syncStat');
- if(st)st.innerHTML=!on?'<span class="muted">ปิดอยู่</span>':syncing?'⏳ กำลังซิงก์...':syncErr?'⚠️ '+esc(syncErr):lastSync?`✅ ซิงก์ล่าสุด ${hhmm(lastSync)} น.`:'<span class="muted">ยังไม่ได้ซิงก์ในรอบนี้ — กด "ซิงก์ตอนนี้"</span>';
+ if(st)st.innerHTML=!on?'<span class="muted">ปิดอยู่</span>':isOff()?'📴 ออฟไลน์อยู่ — จะซิงก์ให้อัตโนมัติเมื่อมีเน็ต':syncing?'⏳ กำลังซิงก์...':syncErr?'⚠️ '+esc(syncErr):lastSync?`✅ ซิงก์ล่าสุด ${hhmm(lastSync)} น.`:'<span class="muted">ยังไม่ได้ซิงก์ในรอบนี้ — กด "ซิงก์ตอนนี้"</span>';
 }
 async function syncNow(silent){
  if(!S.settings.cloudSync){if(!silent)toast('เปิด "ซิงก์ข้อมูลข้ามเครื่อง" ใน ⚙️ ตั้งค่าก่อน');return}
+ if(isOff()){localDirty=true;setSyncUI();if(!silent)toast('📴 '+OFF_MSG,5000);return}
  if(syncing){syncAgain=true;return}
  if(gBusy.size){clearTimeout(syncT);syncT=setTimeout(()=>tokOk()&&syncNow(silent),2000);return}
  syncing=true;syncAgain=false;syncErr='';clearTimeout(syncT);setSyncUI();
@@ -1692,7 +1704,7 @@ async function bookPush(force){
 }
 function bookPushSoon(){if(!bookOn())return;clearTimeout(bkT);bkT=setTimeout(()=>bookPush().catch(e=>console.warn('bookPush',e)),5000)}
 async function bookPoll(silent){
- if(!bookOn()||bkPolling)return;bkPolling=true;
+ if(!bookOn()||bkPolling)return;if(isOff()){bkStat='📴 ออฟไลน์ — จะตรวจคิวใหม่เมื่อมีเน็ต';const el=$('bookStat');if(el)el.textContent=bkStat;return}bkPolling=true;
  try{
   const d=await (await fetch(bkApi('a=list&key='+encodeURIComponent(bookKey())+'&t='+Date.now()))).json();
   if(!d.ok)throw new Error(d.error||'error');
@@ -1712,6 +1724,7 @@ async function bookPoll(silent){
   }
   if(items.length){await bookPush(true);await fetch(bkApi('a=ack&key='+encodeURIComponent(bookKey())+'&ids='+items.map(i=>i.id).join(',')))}
   else await bookPush();
+  bookCalFlush();
   bkStat=`✅ เชื่อมต่อแล้ว · ตรวจคิวล่าสุด ${hhmm(Date.now())} น.`;
  }catch(e){bkStat='⚠️ เชื่อมต่อไม่สำเร็จ: '+e.message;if(!silent)toast(bkStat,5000);console.warn(e)}
  finally{bkPolling=false;const el=$('bookStat');if(el)el.textContent=bkStat}
@@ -2475,6 +2488,13 @@ async function importFile(inp){
  }catch(e){toast('⚠️ ไฟล์ไม่ถูกต้อง',4000)}
 }
 
+async function onBackOnline(){
+ if(isOff())return;
+ bookCalFlush();bookPoll(true);
+ if(!tokOk()){setSyncUI();return}
+ try{if(S.gTrash.length)await flushTrash();if(gOn())for(const j of S.jobs.filter(needSync)){try{await runG(j)}catch(e){console.warn(e)}}}catch(e){console.warn(e)}
+ if(S.settings.cloudSync)syncNow(true);else rerender();
+}
 /* ===== Init ===== */
 (async()=>{
  try{await DB.open()}catch(e){return toast('⚠️ เปิดฐานข้อมูลในเบราว์เซอร์ไม่ได้',8000)}
@@ -2494,7 +2514,7 @@ async function importFile(inp){
  $('mPhrase').onclick=e=>{const b=e.target.closest('.pdd-i');if(!b)return;const p=S.phrases[b.dataset.i];$('mPhrase').classList.add('hidden');if(!p)return;const cur=$('mDesc').value.trim();$('mDesc').value=cur?cur+'\n'+p.text:p.text;setSeg('mLevel',p.level);renderSug()};
  document.addEventListener('click',e=>{if(!e.target.closest('#mPhraseBox'))$('mPhrase').classList.add('hidden')});
  $('mRoom').addEventListener('change',renderSug);$('mDesc').addEventListener('input',renderSug);
- const canAuto=()=>S.settings.cloudSync&&tokOk()&&!syncing;
+ const canAuto=()=>S.settings.cloudSync&&tokOk()&&!syncing&&!isOff();
  document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){flushRep();if(metaT)flushMeta();if(canAuto()&&localDirty)syncNow(true)}
   else if(canAuto()&&Date.now()-lastSync>30000)syncNow(true);
@@ -2506,6 +2526,10 @@ async function importFile(inp){
  if(vv){vv.addEventListener('resize',fitVV);vv.addEventListener('scroll',fitVV);fitVV()}
  document.addEventListener('focusin',e=>{const el=e.target;if(!el.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select'))return;setTimeout(()=>{try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch{}},350)});
  $('mDesc').addEventListener('input',()=>growDesc());
+ // ออฟไลน์/ออนไลน์: ใช้งานต่อได้ตามปกติ ข้อมูลเก็บในเครื่อง แล้วส่งที่ค้างไว้ให้อัตโนมัติเมื่อมีเน็ต
+ addEventListener('offline',()=>{setSyncUI();toast('📴 ออฟไลน์ — ใช้งานต่อได้ ข้อมูลบันทึกในเครื่อง',4500)});
+ addEventListener('online',()=>{setSyncUI();toast('🌐 กลับมาออนไลน์แล้ว — กำลังส่งข้อมูลที่ค้างไว้...',3500);setTimeout(onBackOnline,1500)});
+ if(isOff())setTimeout(()=>toast('📴 ออฟไลน์ — ใช้งานต่อได้ ข้อมูลบันทึกในเครื่อง',4500),600);
  if('serviceWorker' in navigator&&/^https:/.test(location.protocol))navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')bookPoll(true)});
  setInterval(()=>{if(document.visibilityState==='visible')bookPoll(true)},60000);
