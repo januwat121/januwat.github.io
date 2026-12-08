@@ -70,6 +70,24 @@ input,select,textarea{font-family:inherit;font-size:16px;width:100%;padding:11px
 .custom input{width:120px}
 .chk{display:flex;gap:10px;align-items:center;background:#fff8e1;border:1px solid #f3dd8a;border-radius:12px;padding:12px;margin-top:4px;font-size:15.5px;color:#4a3d14;font-weight:600}
 .chk input{width:22px;height:22px;flex:none}
+.tabs{display:flex;gap:6px;margin-top:12px;position:sticky;top:0;z-index:5;background:#eef2f6;padding:6px 0}
+.tabs button{flex:1;border:1.5px solid #d1d5db;background:#fff;border-radius:12px;padding:10px 4px;font-family:inherit;font-size:14.5px;font-weight:600;color:#10293a;cursor:pointer;position:relative}
+.tabs button.on{background:#10293a;color:#fff;border-color:#10293a}
+#nBadge{position:absolute;top:-7px;right:-3px;background:#dc3545;color:#fff;border-radius:10px;font-size:11.5px;padding:1px 7px}
+.fil{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px}.fil button{border:1px solid #d1d5db;background:#fff;border-radius:20px;padding:7px 13px;font-family:inherit;font-size:14px;white-space:nowrap;cursor:pointer;color:#111827}.fil button.on{background:#FFC73C;border-color:#FFC73C;font-weight:700}
+.dh{font-weight:700;color:#10293a;margin:16px 2px 4px;font-size:14.5px}
+.jb{border:1px solid #e5e7eb;border-left:5px solid #3b82f6;border-radius:12px;padding:10px 12px;margin-top:8px;background:#fff}
+.jb.done{border-left-color:#16a34a}.jb.lo{border-left-color:#FFC73C}.jb.pend{border-left-color:#9ca3af}.jb.late{border-left-color:#dc3545}
+.jt{font-weight:700;font-size:15.5px}.jt small{color:#6b7280;font-weight:600}
+.js{font-size:14px;color:#4b5563;margin-top:2px;overflow-wrap:anywhere}.js a{color:#2563eb;text-decoration:none}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.chip{font-size:12.5px;font-weight:700;border-radius:20px;padding:2px 9px;background:#e0e7ff;color:#3730a3}
+.chip.g{background:#dcfce7;color:#166534}.chip.y{background:#fef3c7;color:#92400e}.chip.r{background:#fee2e2;color:#b91c1c}.chip.s{background:#f3f4f6;color:#4b5563}
+.ja{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.ja button{flex:1 1 auto;border:1px solid #d1d5db;background:#fff;border-radius:10px;padding:9px 10px;font-family:inherit;font-size:14px;cursor:pointer;color:#10293a}.ja button.x{color:#b91c1c;border-color:#fecaca}.ja button.pd{background:#dcfce7;border-color:#86efac;color:#166534}
+.ov{position:fixed;inset:0;background:rgba(10,20,30,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.ov .sh{background:#fff;width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+@media(min-width:600px){.ov{align-items:center}.ov .sh{border-radius:20px}}
+.ni{padding:9px 0;border-bottom:1px dashed #e5e7eb;font-size:14.5px}.ni small{color:#6b7280;display:block;font-size:12px}.ni.new{background:#fff8e1;margin:0 -8px;padding:9px 8px;border-radius:8px}
+.warn{background:#fff7ed;color:#9a3412;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:30px;max-width:90%;text-align:center;z-index:9}
 </style>
 </head>
@@ -91,6 +109,17 @@ input,select,textarea{font-family:inherit;font-size:16px;width:100%;padding:11px
    <button class="go" id="pinBtn">เข้าสู่ระบบ</button>
   </form>
  </div>
+ <nav class="tabs hidden" id="admTabs"><button type="button" data-t="new" class="on" onclick="setTab('new')">🔒 ล็อคคิวใหม่</button><button type="button" data-t="list" onclick="setTab('list')">📋 รายการคิว</button><button type="button" data-t="noti" onclick="setTab('noti')">🔔 แจ้งเตือน<b id="nBadge" class="hidden"></b></button></nav>
+ <section class="card hidden" id="listV">
+  <input id="jq" type="search" placeholder="🔎 ค้นหา ชื่อ เบอร์ โครงการ บ้านเลขที่" oninput="jQ=this.value;renderList()">
+  <div class="fil" id="jfil"></div>
+  <div id="jl"></div>
+ </section>
+ <section class="card hidden" id="notiV">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">🔔 ความเคลื่อนไหวล่าสุด</h2><button type="button" class="btn sec" id="nEn" style="padding:8px 12px;font-size:14px" onclick="enableNoti()">เปิดแจ้งเตือน</button></div>
+  <p class="muted" style="margin:6px 0 0">ผู้ตรวจเลื่อน/ยกเลิก/ตรวจเสร็จ/ส่งรายงาน และลูกค้าจองใหม่ จะแสดงที่นี่ (อัปเดตทุก 1 นาที)</p>
+  <div id="nl"></div>
+ </section>
  <div class="card" id="load"><p class="muted" style="margin:0">⏳ กำลังโหลดคิวว่าง...</p></div>
  <div class="card hidden" id="closed"><h2>ขณะนี้ยังไม่เปิดรับจองออนไลน์</h2><p class="muted" id="closedMsg"></p></div>
 
@@ -135,6 +164,25 @@ input,select,textarea{font-family:inherit;font-size:16px;width:100%;padding:11px
   <button class="btn sec" style="width:100%;margin-top:6px" onclick="location.reload()">จองคิวอื่นเพิ่ม</button>
  </div>
 </div>
+<div class="ov hidden" id="ed" onclick="if(event.target===this)closeEd()"><div class="sh">
+ <h2 id="edT">✏️ แก้ไข / เลื่อนคิว</h2><p class="muted" id="edInfo" style="margin:0"></p>
+ <div class="g2"><div><label>วันที่</label><input type="date" id="eDate" onchange="edCheck()"></div><div><label>เวลา</label><select id="eSlot" onchange="edSlotCh()"></select></div></div>
+ <div class="custom hidden" id="eCus"><input type="time" id="eS" onchange="edCheck()"> – <input type="time" id="eE" onchange="edCheck()"></div>
+ <div class="warn hidden" id="eWarn"></div>
+ <label>ชื่อลูกค้า</label><input id="eName">
+ <label>เบอร์โทร</label><input id="ePhone" type="tel" inputmode="tel">
+ <label>โครงการ / หมู่บ้าน</label><input id="eProject">
+ <div class="g2"><div><label>บ้านเลขที่ / แปลง</label><input id="eHouse"></div><div><label>ตรวจครั้งที่</label><input id="eRound" type="number" min="1" inputmode="numeric"></div></div>
+ <div class="g2"><div><label>ประเภท / พื้นที่</label><input id="eHt"></div><div><label>ค่าตรวจ (บาท)</label><input id="eFee" type="number" min="0" inputmode="numeric"></div></div>
+ <label>หมายเหตุถึงผู้ตรวจ (ถ้ามี)</label><textarea id="eNote" rows="2"></textarea>
+ <div class="err hidden" id="eErr"></div>
+ <div class="row"><button type="button" class="btn sec" onclick="closeEd()">ปิด</button><button type="button" class="btn" id="eBtn" onclick="saveEd()">💾 บันทึก</button></div>
+</div></div>
+<div class="ov hidden" id="sv" onclick="if(event.target===this)this.classList.add('hidden')"><div class="sh" style="text-align:center">
+ <h2>🧾 ใบนัดหมาย</h2><img id="slip2" alt="ใบนัดหมาย" style="width:100%;border-radius:14px;border:1px solid #e5e7eb">
+ <div class="row"><button class="btn" id="shareBtn2" onclick="shareSlip()">📤 แชร์ใบนัด</button><button class="btn sec" onclick="saveSlip()">💾 บันทึกรูป</button></div>
+ <button class="btn sec" style="width:100%;margin-top:8px" onclick="$('sv').classList.add('hidden')">ปิด</button>
+</div></div>
 <div class="toast hidden" id="toast"></div>
 
 <script>
@@ -162,9 +210,9 @@ function adminLogout(){try{localStorage.removeItem('adm_pin_'+AK);sessionStorage
 
 const tm=t=>(String(t||'').match(/\d{1,2}[:.]\d{2}/g)||[]).map(x=>{const a=x.split(/[:.]/);return +a[0]*60+ +a[1]});
 const range=s=>{const a=tm(s);if(!a.length)return null;return [a[0],a[1]>a[0]?a[1]:a[0]+120]};
-function busyOn(date){const b=(C.busy||[]).filter(x=>x.d===date);(C.pend||[]).filter(r=>r.date===date).forEach(r=>{const g=range(r.slot);b.push(g?{s:g[0],e:g[1]}:{all:1})});return b}
-function free(date,slot){
- const b=busyOn(date);if(b.some(x=>x.all))return false;
+function busyOn(date,ex){const b=(C.busy||[]).filter(x=>x.d===date&&(!ex||x.id!==ex));(C.pend||[]).filter(r=>r.date===date&&(!ex||r.id!==ex)).forEach(r=>{const g=range(r.slot);b.push(g?{s:g[0],e:g[1]}:{all:1})});return b}
+function free(date,slot,ex){
+ const b=busyOn(date,ex);if(b.some(x=>x.all))return false;
  if(C.maxPerDay>0&&b.filter(x=>!x.hol).length>=C.maxPerDay)return false;
  const r=range(slot);
  if(date===ymd(new Date())&&!ADM){const n=new Date(),now=n.getHours()*60+n.getMinutes();if(!r||r[0]<now+60)return false}
@@ -188,7 +236,7 @@ async function load(){
  $('load').classList.add('hidden');
  ADM=!!C.admin;$('pinBox').classList.add('hidden');if(ADM&&PIN)$('logout').classList.remove('hidden');
  if(AK&&!ADM){$('closed').classList.remove('hidden');$('closed').querySelector('h2').textContent='ลิงก์แอดมินไม่ถูกต้องหรือหมดอายุ';$('closedMsg').textContent='ขอลิงก์แอดมินใหม่จากเจ้าของคิว';return}
- if(ADM){$('ttl').textContent='ล็อคคิว (แอดมิน)';$('admTag').classList.remove('hidden');$('loBox').classList.remove('hidden');$('admF').classList.remove('hidden');$('custom').classList.remove('hidden');$('byL').innerHTML='ชื่อแอดมิน (ผู้ล็อคคิว)';$('by').placeholder='เช่น น้องเมย์';$('goBtn').textContent='🔒 ล็อคคิวให้';document.title='ล็อคคิว (แอดมิน)';document.querySelector('meta[name=apple-mobile-web-app-title]').content='ล็อคคิว'}
+ if(ADM){$('ttl').textContent='ล็อคคิว (แอดมิน)';$('admTag').classList.remove('hidden');$('loBox').classList.remove('hidden');$('admF').classList.remove('hidden');$('custom').classList.remove('hidden');$('byL').innerHTML='ชื่อแอดมิน (ผู้ล็อคคิว)';$('by').placeholder='เช่น น้องเมย์';$('goBtn').textContent='🔒 ล็อคคิวให้';$('admTabs').classList.remove('hidden');renderBadge();if(aTab!=='new')setTab(aTab);document.title='ล็อคคิว (แอดมิน)';document.querySelector('meta[name=apple-mobile-web-app-title]').content='ล็อคคิว'}
  if(!C.open&&!ADM){$('closed').classList.remove('hidden');$('closedMsg').textContent=[C.phone?'โทร '+C.phone:'',C.lineId?'LINE '+C.lineId:''].filter(Boolean).join(' · ');return}
  try{$('by').value=localStorage.getItem('bk_by')||''}catch{}
  $('f').classList.remove('hidden');renderDays();
@@ -297,6 +345,109 @@ async function drawSlip(b){
  return new Promise(r=>o.toBlob(r,'image/png'));
 }
 load();
+/* ===== โหมดแอดมิน: รายการคิว / แก้ไข / เลื่อน / ยกเลิก / รับเงิน / แจ้งเตือน ===== */
+let aTab='new',jFil='up',jQ='',edId=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const thS=ds=>ds?new Date(ds+'T00:00:00').toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'}):'';
+const seenK=()=>'adm_seen_'+AK;
+function getSeen(){try{return +localStorage.getItem(seenK())||0}catch{return 0}}
+function setTab(t){
+ if(t==='new'&&!$('done').classList.contains('hidden'))return location.reload();
+ aTab=t;document.querySelectorAll('#admTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ $('f').classList.toggle('hidden',t!=='new');$('done').classList.add('hidden');
+ $('listV').classList.toggle('hidden',t!=='list');$('notiV').classList.toggle('hidden',t!=='noti');
+ if(t==='list')renderList();
+ if(t==='noti'){renderNoti();const n=(C.notes||[])[0];try{localStorage.setItem(seenK(),String(Math.max(Date.now(),n?n.at:0)))}catch{}setTimeout(renderBadge,1500)}
+ renderBadge();window.scrollTo(0,0);
+}
+function renderBadge(){const s=getSeen(),n=(C.notes||[]).filter(x=>x.at>s&&x.by!=='adm').length,b=$('nBadge');b.textContent=n;b.classList.toggle('hidden',!n||aTab==='noti')}
+const jobById=id=>(C.jobs||[]).find(j=>j.id===id);
+function chips(j,t){
+ const c=[];
+ if(j.pend)c.push('<span class="chip s">⏳ รอเข้าแอปผู้ตรวจ</span>');
+ if(j.lo)c.push('<span class="chip y">🔒 ล็อคไว้ ยังไม่มีรายละเอียด</span>');
+ else if(j.sent)c.push('<span class="chip g">📨 ส่งรายงานแล้ว</span>');
+ else if(j.done)c.push('<span class="chip g">✅ ตรวจแล้ว · รอส่งรายงาน</span>');
+ else if(j.d<t)c.push('<span class="chip r">⚠️ เลยวันนัด ยังไม่ปิดงาน</span>');
+ else c.push('<span class="chip">🕒 รอตรวจ</span>');
+ if(!j.lo&&!j.pend)c.push(j.paid?'<span class="chip g">💰 ชำระแล้ว</span>':'<span class="chip r">💸 ยังไม่ชำระ</span>');
+ return c.join('');
+}
+function renderList(){
+ const t=ymd(new Date()),F=[['up','กำลังจะมาถึง'],['unpaid','ยังไม่ชำระ'],['wait','รอส่งรายงาน'],['past','ผ่านมาแล้ว'],['all','ทั้งหมด']];
+ $('jfil').innerHTML=F.map(([k,l])=>`<button type="button" class="${k===jFil?'on':''}" onclick="jFil='${k}';renderList()">${l}</button>`).join('');
+ let js=(C.jobs||[]).filter(j=>({up:j.d>=t,unpaid:!j.paid&&!j.lo&&!j.pend,wait:j.done&&!j.sent,past:j.d<t,all:true})[jFil]);
+ const q=jQ.trim().toLowerCase();if(q)js=js.filter(j=>[j.code,j.project,j.house,j.name,j.phone,j.ref].join(' ').toLowerCase().includes(q));
+ if(jFil==='past')js=js.slice().reverse();
+ let h='',last='';
+ if(!C.v2)h+='<div class="warn">ℹ️ ยังไม่มีข้อมูลงานจากแอปผู้ตรวจ — ผู้ตรวจต้องอัปเดตแอปและโค้ด Apps Script เป็นเวอร์ชันล่าสุด แล้วเปิดแอป 1 ครั้ง</div>';
+ for(const j of js){
+  if(j.d!==last){last=j.d;h+=`<div class="dh">📅 ${esc(thS(j.d))}${j.d===t?' · วันนี้':''}</div>`}
+  const cls=j.pend?'pend':j.lo?'lo':j.done?'done':j.d<t?'late':'';
+  h+=`<div class="jb ${cls}"><div class="jt">🕒 ${esc(j.slot||'ทั้งวัน')} <small>${esc(j.code||j.ref||'')}</small> ${j.lo&&!j.project?'🔒 ล็อคคิวไว้':esc((j.project||'')+' '+(j.house||''))}</div>
+  ${j.lo&&!j.name?'':`<div class="js">👤 ${esc(j.name||'-')}${j.phone?` · <a href="tel:${esc(j.phone)}">📞 ${esc(j.phone)}</a>`:''} · ครั้งที่ ${esc(j.round||1)}${+j.fee?` · ฿${(+j.fee).toLocaleString()}`:''}${j.ht?' · '+esc(j.ht):''}</div>`}
+  <div class="chips">${chips(j,t)}</div>
+  <div class="ja"><button type="button" onclick="openEd('${j.id}')">✏️ ${j.lo?'ใส่รายละเอียด / เลื่อน':'แก้ไข / เลื่อน'}</button>${!j.lo&&!j.pend?`<button type="button" class="${j.paid?'':'pd'}" onclick="togPay('${j.id}')">${j.paid?'↩️ ยกเลิกรับเงิน':'💰 รับเงินแล้ว'}</button>`:''}${j.lo?'':`<button type="button" onclick="jobSlip('${j.id}')">🧾 ใบนัด</button>`}${j.done?'':`<button type="button" class="x" onclick="cancelJob('${j.id}')">✕ ยกเลิกคิว</button>`}</div></div>`;
+ }
+ if(!js.length)h+='<p class="muted" style="text-align:center;margin:18px 0">ไม่มีคิวในรายการนี้</p>';
+ $('jl').innerHTML=h;
+}
+function renderNoti(){
+ const s=getSeen(),N=C.notes||[];
+ $('nl').innerHTML=N.map(n=>{const d=new Date(n.at);return `<div class="ni ${n.at>s&&n.by!=='adm'?'new':''}"><small>${d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})} ${pad(d.getHours())}:${pad(d.getMinutes())} น. · ${n.by==='insp'?'ผู้ตรวจ':n.by==='cust'?'ลูกค้า':'แอดมิน'}</small>${esc(n.t)}</div>`}).join('')||'<p class="muted" style="text-align:center;margin:18px 0">ยังไม่มีความเคลื่อนไหว</p>';
+ $('nEn').classList.toggle('hidden',!('Notification' in window)||Notification.permission==='granted');
+}
+async function enableNoti(){if(!('Notification' in window))return toast('เครื่องนี้ไม่รองรับ (iPhone: เพิ่มหน้านี้ไปที่หน้าจอโฮมก่อน)',5000);const p=await Notification.requestPermission();toast(p==='granted'?'เปิดแจ้งเตือนแล้ว ✅ (ต้องเปิดหน้านี้ค้างไว้)':'ยังไม่ได้อนุญาตการแจ้งเตือน',4000);renderNoti()}
+const admBy=()=>{const v=$('by').value.trim();if(v)try{localStorage.setItem('bk_by',v)}catch{}return v};
+async function admPost(body){
+ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'adm',ak:AK,pin:PIN,by:admBy(),...body})});
+ return r.json();
+}
+async function refresh(quiet){
+ try{const n=await (await fetch(infoUrl())).json();if(!n.ok)throw 0;if(n.needPin)return location.reload();
+  const prevTop=(C.notes||[])[0]?.at||0;C=n;
+  const fresh=(C.notes||[]).filter(x=>x.at>prevTop&&x.by!=='adm');
+  if(quiet&&fresh.length&&prevTop){try{if('Notification' in window&&Notification.permission==='granted')new Notification('🔔 '+fresh[0].t,{body:fresh.length>1?`และอีก ${fresh.length-1} รายการ`:'',icon:'book-192.png'})}catch{}toast('🔔 '+fresh[0].t,6000)}
+  renderBadge();if(aTab==='list')renderList();if(aTab==='noti')renderNoti();
+  if(aTab==='new'&&!$('f').classList.contains('hidden')){renderDays();if(selDay){renderSlots();renderAgenda()}}
+ }catch(e){if(!quiet)toast('โหลดข้อมูลไม่สำเร็จ ตรวจสอบอินเทอร์เน็ต')}
+}
+setInterval(()=>{if(ADM&&document.visibilityState==='visible'&&$('ed').classList.contains('hidden'))refresh(true)},60000);
+document.addEventListener('visibilitychange',()=>{if(ADM&&document.visibilityState==='visible')refresh(true)});
+function edSlotOpts(cur){const ts=C.times||[];let h=ts.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('')+'<option value="">ทั้งวัน / ไม่ระบุเวลา</option><option value="__c">กำหนดเวลาเอง...</option>';$('eSlot').innerHTML=h;
+ if(ts.includes(cur)||cur==='')$('eSlot').value=cur;else{$('eSlot').value='__c';const a=tm(cur);$('eS').value=a[0]!=null?hmm(a[0]):'';$('eE').value=a[1]!=null?hmm(a[1]):''}}
+function edSlot(){const v=$('eSlot').value;if(v!=='__c')return v;const a=$('eS').value,b=$('eE').value;return a?(b?`${a} - ${b}`:a):''}
+function edSlotCh(){$('eCus').classList.toggle('hidden',$('eSlot').value!=='__c');edCheck()}
+function edCheck(){const j=jobById(edId);if(!j)return;const d=$('eDate').value,s=edSlot(),w=$('eWarn');const moved=d!==j.d||s!==(j.slot||'');
+ const t=ymd(new Date());let m='';if(moved&&d&&d<t)m='⚠️ วันที่ผ่านมาแล้ว';else if(moved&&d&&!free(d,s,edId))m='⚠️ ช่วงเวลานี้มีงาน/คิวอยู่แล้ว (บันทึกได้ แต่จะถามยืนยันอีกครั้ง)';
+ w.textContent=m;w.classList.toggle('hidden',!m)}
+function openEd(id){const j=jobById(id);if(!j)return toast('ไม่พบคิวนี้ กรุณารีเฟรช');edId=id;
+ $('edT').textContent=j.lo?'📝 ใส่รายละเอียด / เลื่อนคิว':'✏️ แก้ไข / เลื่อนคิว';$('edInfo').textContent=`เดิม: ${thS(j.d)} · ${j.slot||'ทั้งวัน'}${j.code?' · '+j.code:''}`;
+ $('eDate').value=j.d||'';$('eDate').min=ymd(new Date());edSlotOpts(j.slot||'');$('eCus').classList.toggle('hidden',$('eSlot').value!=='__c');
+ $('eName').value=j.name||'';$('ePhone').value=j.phone||'';$('eProject').value=j.project||'';$('eHouse').value=j.house||'';$('eRound').value=j.round||1;$('eHt').value=j.ht||'';$('eFee').value=+j.fee||'';$('eNote').value='';
+ $('eErr').classList.add('hidden');edCheck();$('ed').classList.remove('hidden');$('ed').querySelector('.sh').scrollTop=0}
+function closeEd(){$('ed').classList.add('hidden');edId=null}
+async function saveEd(force){
+ const j=jobById(edId);if(!j)return closeEd();const e=$('eErr');e.classList.add('hidden');
+ const data={date:$('eDate').value,slot:edSlot(),name:$('eName').value.trim(),phone:$('ePhone').value.trim(),project:$('eProject').value.trim(),house:$('eHouse').value.trim(),round:$('eRound').value.trim()||'1',ht:$('eHt').value.trim(),fee:$('eFee').value.trim(),note:$('eNote').value.trim()};
+ if(!data.date){e.textContent='เลือกวันที่';e.classList.remove('hidden');return}
+ const b=$('eBtn');b.disabled=true;b.textContent='⏳ กำลังบันทึก...';
+ try{const r=await admPost({op:'edit',id:edId,data,force:!!force});
+  if(!r.ok){if(r.conflict&&!force){if(confirm('ช่วงเวลานี้มีงาน/คิวอยู่แล้ว\nต้องการบันทึกซ้อนไหม?'))return saveEd(true);return}e.textContent=r.error||'บันทึกไม่สำเร็จ';e.classList.remove('hidden');return}
+  closeEd();toast('บันทึกแล้ว ✅ แจ้งผู้ตรวจแล้ว',3500);await refresh();
+ }catch(x){e.textContent='เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่';e.classList.remove('hidden')}
+ finally{b.disabled=false;b.textContent='💾 บันทึก'}
+}
+async function cancelJob(id){const j=jobById(id);if(!j)return;
+ if(!confirm(`ยกเลิกคิวนี้?\n\n${thS(j.d)} ${j.slot||'ทั้งวัน'}\n${j.lo&&!j.project?'คิวที่ล็อคไว้':(j.project||'')+' '+(j.house||'')+' '+(j.name||'')}\n\nระบบจะแจ้งผู้ตรวจ และลบออกจากตารางงาน`))return;
+ toast('กำลังยกเลิก...',0);try{const r=await admPost({op:'cancel',id});if(!r.ok)return toast('⚠️ '+(r.error||'ไม่สำเร็จ'),5000);toast('ยกเลิกคิวแล้ว ✅',3000);await refresh()}catch{toast('เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่',4000)}}
+async function togPay(id){const j=jobById(id);if(!j)return;if(j.paid&&!confirm('ยกเลิกสถานะ "รับเงินแล้ว"?'))return;
+ toast('กำลังบันทึก...',0);try{const r=await admPost({op:'pay',id,paid:!j.paid});if(!r.ok)return toast('⚠️ '+(r.error||'ไม่สำเร็จ'),5000);toast(j.paid?'ยกเลิกสถานะรับเงินแล้ว':'บันทึกรับเงินแล้ว 💰',3000);await refresh()}catch{toast('เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่',4000)}}
+async function jobSlip(id){const j=jobById(id);if(!j)return;
+ lastBook={date:j.d,slot:j.slot,name:j.name,phone:j.phone,project:j.project,house:j.house,houseType:j.ht,round:j.round,ref:j.ref||j.code||'',by:''};
+ toast('กำลังสร้างใบนัด...',0);slipBlob=await drawSlip(lastBook);$('toast').classList.add('hidden');$('slip2').src=URL.createObjectURL(slipBlob);
+ const f=new File([slipBlob],'ใบนัด.png',{type:'image/png'});$('shareBtn2').classList.toggle('hidden',!(navigator.canShare&&navigator.canShare({files:[f]})));
+ $('sv').classList.remove('hidden')}
 </script>
 </body>
 </html>
