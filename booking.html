@@ -291,7 +291,7 @@ async function submitBook(force){
    return;
   }
   try{localStorage.setItem('bk_by',d.by)}catch{}
-  lastBook={...d,ref:res.ref};
+  lastBook={...d,ref:res.ref};if(ADM)refresh(true);
   if(ADM){$('done').querySelector('h2').textContent=d.lockOnly?'ล็อคคิวให้แล้ว ✅':'ล็อคคิวและทำใบนัดแล้ว ✅';$('done').querySelector('p').innerHTML='ระบบแจ้งเตือนเจ้าของคิวแล้ว คิวจะเด้งเข้าตารางงานอัตโนมัติ<br>ส่งใบนัดด้านล่างให้ลูกค้าได้เลย'}
   $('f').classList.add('hidden');$('done').classList.remove('hidden');window.scrollTo(0,0);
   slipBlob=await drawSlip(lastBook);$('slip').src=URL.createObjectURL(slipBlob);

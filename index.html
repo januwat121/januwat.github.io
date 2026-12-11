@@ -936,7 +936,7 @@ function adm_(d){
       if(op==='cancel'){delete J[id];const T=getJ_('TOMB',{});T[id]=now;setJ_('TOMB',T)}else J[id]=j;
       setJ_('JOBS',J);
     }
-    const CHG=getJ_('CHG',[]);CHG.push({cid:Utilities.getUuid().replace(/-/g,'').slice(0,10),at:now,op:op,id:id,data:f,by:by});setJ_('CHG',CHG.slice(-200));
+    const CHG=getJ_('CHG',[]);CHG.push({cid:Utilities.getUuid().replace(/-/g,'').slice(0,10),at:now,op:op,id:id,data:f,by:by,pend:row?1:0});setJ_('CHG',CHG.slice(-200));
     addNotes_([['a'+op,txt]],'adm');
     try{notifyInsp_(txt)}catch(x){}
     return out_({ok:true});
@@ -1866,6 +1866,8 @@ function bookJobs(){
 }
 // ใช้การเปลี่ยนแปลงที่แอดมินทำ (แก้ไข/เลื่อน/ยกเลิก/รับเงิน)
 function applyAdminChanges(chs){
+ // ยืนยันรับ (ack) เฉพาะรายการที่เครื่องนี้มีงานนั้นจริง — ถ้าเครื่องนี้ยังไม่ได้ซิงก์งานจากอีกเครื่อง ให้อีกเครื่องเป็นคนรับแทน
+ const ok=chs.filter(c=>getJob(c.id)||c.pend||Date.now()-(+c.at||0)>2*864e5).map(c=>c.cid);
  const msgs=[];
  for(const c of chs){const j=getJob(c.id);if(!j)continue;const f=c.data||{},who=c.by||'แอดมิน',nm=j.lockOnly&&!j.project?'คิวที่ล็อคไว้':`${j.code||''} ${j.project||''} ${j.house||''}`.replace(/\s+/g,' ').trim(),was=`${thShort(j.date)} ${j.timeSlot||'ทั้งวัน'}`;
   if(c.op==='cancel'){trashG(j);S.jobs=S.jobs.filter(x=>x!==j);msgs.push(`✕ ${who} ยกเลิกคิว ${nm} (${was})`);continue}
@@ -1883,6 +1885,7 @@ function applyAdminChanges(chs){
  }
  if(chs.length){saveMeta();rerender();if(S.gTrash.length&&tokOk())flushTrash().catch(()=>{})}
  if(msgs.length){notify('👤 แอดมินจัดการคิว',msgs.join('\n'));toast(msgs[0]+(msgs.length>1?` (และอีก ${msgs.length-1} รายการ)`:''),7000)}
+ return ok;
 }
 async function bookPost(body){const r=await fetch(S.settings.bookUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const d=await r.json();if(!d.ok)throw new Error(d.error||'error');return d}
 async function bookPush(force){
@@ -1911,8 +1914,8 @@ async function bookPoll(silent){
    const body=`${thShort(m.date)} ${m.timeSlot||'ทั้งวัน'} · ${m.lockOnly?'ล็อคคิวไว้ (ยังไม่มีรายละเอียด)':`${m.project} ${m.house} · ${m.customer}`}${more}`,hd=m.byAdmin?'🔒 แอดมินล็อคคิวให้แล้ว':'📲 มีคิวจองใหม่!';
    notify(hd,body);toast(hd+' '+body,7000);
   }
-  const chs=d.changes||[];if(chs.length)applyAdminChanges(chs);
-  if(items.length||chs.length){await bookPush(true);await fetch(bkApi('a=ack&key='+encodeURIComponent(bookKey())+'&ids='+items.map(i=>i.id).join(',')+'&cids='+chs.map(c=>c.cid).join(',')))}
+  const chs=d.changes||[],cids=chs.length?applyAdminChanges(chs):[];
+  if(items.length||cids.length){await bookPush(true);await fetch(bkApi('a=ack&key='+encodeURIComponent(bookKey())+'&ids='+items.map(i=>i.id).join(',')+'&cids='+cids.join(',')))}
   else await bookPush();
   bookCalFlush();
   bkStat=`✅ เชื่อมต่อแล้ว · ตรวจคิวล่าสุด ${hhmm(Date.now())} น.`;
