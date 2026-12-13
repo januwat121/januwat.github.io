@@ -176,6 +176,18 @@ details.card[open] summary::before{content:'▼ '}
 .mainph img{width:100%;height:min(48vh,520px);object-fit:contain;display:block}
 @media(min-width:820px){.mainph img{height:min(64vh,600px)}}
 .mainph .empty{color:#aaa;padding:60px 20px;text-align:center;cursor:default}
+.drawbtn{position:absolute;top:8px;right:8px;border:0;background:#ffffffe6;color:#111;font-family:inherit;font-size:14px;font-weight:600;padding:8px 12px;border-radius:20px;cursor:pointer;box-shadow:0 2px 8px #0004}
+#mDraw{z-index:150}#mExp{z-index:150}#mDraw .sheet{max-width:980px}
+.dwrap{background:#111;border-radius:12px;overflow:hidden;display:flex;justify-content:center}
+#dCanvas{max-width:100%;max-height:min(62vh,640px);touch-action:none;display:block;cursor:crosshair}
+.dtools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.dtools button{border:1px solid #d1d5db;background:#fff;border-radius:10px;padding:8px 12px;font-family:inherit;font-size:15px;cursor:pointer;min-height:40px}
+.dtools button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.dtools .sw{width:36px;height:36px;border-radius:50%;padding:0;border:3px solid #fff;box-shadow:0 0 0 1px #ccc}.dtools .sw.on{box-shadow:0 0 0 3px var(--ink)}
+.rembar{border-radius:14px;padding:12px 14px;margin-bottom:12px;border:1px solid #c7d7fe;background:#eef2ff}
+.rembar>b{font-size:15px}.rem-i{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px dashed #c7d7fe;margin-top:8px;font-size:14px}
+.rem-i.sent{opacity:.6}.rem-i .row{gap:6px}
+.pf{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:15px;margin-top:6px}.pf .num{text-align:right}.pf .neg{color:#b91c1c}.pf .tot{border-top:2px solid var(--ink);padding-top:8px;font-weight:800;font-size:17px}
 .zoomhint{position:absolute;bottom:8px;right:8px;background:#000a;color:#fff;font-size:12px;padding:3px 10px;border-radius:12px}
 .seg{display:flex;border:1px solid #ccd;border-radius:8px;overflow:hidden}
 .seg button{flex:1;border:0;padding:10px;font-family:inherit;font-weight:600;background:#fff;cursor:pointer}
@@ -440,6 +452,7 @@ details.card[open] summary::before{content:'▼ '}
    <input id="jobQ" placeholder="🔍 ค้นหา โครงการ / ลูกค้า / รหัส" oninput="renderJobs()" style="flex:1;min-width:170px;width:auto">
   </div>
   <div id="carBar"></div>
+  <div id="remBar"></div>
   <div class="fil" id="jobFil"></div>
   <div id="jobList"></div>
  </section>
@@ -453,6 +466,7 @@ details.card[open] summary::before{content:'▼ '}
    <div class="row mt"><button class="btn" onclick="carAddOdo()">💾 บันทึกเลขไมล์</button></div>
    <div class="clog mt" id="cOdoList"></div>
   </div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">⛽ ค่าน้ำมัน</h3><button class="btn sm" onclick="openExp('fuel')">+ บันทึกค่าน้ำมัน</button></div><p class="muted" style="margin:6px 0 0" id="cFuel"></p></div>
   <div class="card">
    <h3>🔧 บันทึกการเข้าศูนย์</h3>
    <p class="muted" style="margin:0 0 6px">กรอกเลขไมล์ตอนเข้าศูนย์ครั้งล่าสุด ระบบจะนับรอบถัดไปจากเลขนี้</p>
@@ -579,6 +593,8 @@ details.card[open] summary::before{content:'▼ '}
    <h3>🧾 ใบนัดหมายลูกค้า</h3>
    <div class="grid"><div><label>LINE ID (แสดงท้ายใบนัด)</label><input id="sLineId" placeholder="@yourline"></div><div><label>แจ้งเลื่อนนัดล่วงหน้าอย่างน้อย (ชั่วโมง)</label><input id="sSlipHours" type="number" min="0" inputmode="numeric"></div></div>
    <label>สิ่งที่ควรเตรียมในวันตรวจ (บรรทัดละ 1 ข้อ)</label><textarea id="sSlipPrep" rows="4"></textarea>
+   <label>📲 ข้อความเตือนลูกค้าก่อนวันนัด (ใช้ {ลูกค้า} {วันที่} {เวลา} {โครงการ} {บ้านเลขที่} {ครั้งที่} {เตรียม} {บริษัท} {เบอร์} {LINE})</label><textarea id="sRemTpl" rows="8"></textarea>
+   <div class="row"><button class="btn sm sec" onclick="$('sRemTpl').value=REM_TPL">↺ ใช้ข้อความตั้งต้น</button></div>
    <div class="row mt end"><button class="btn" onclick="saveSettings()">บันทึก</button></div>
   </div>
 
@@ -1062,6 +1078,29 @@ function setup(){
  <div class="row mt end"><button class="btn sec" onclick="closeModal('mMove')">ยกเลิก</button><button class="btn" onclick="saveMove()">บันทึก</button></div>
 </div></div>
 
+<!-- วาดบนรูป -->
+<div class="modal hidden noprint" id="mDraw"><div class="sheet">
+ <h3>✏️ วาดบนรูป</h3>
+ <div class="dtools" id="dTools">
+  <button data-t="circle" class="on" onclick="drawTool('circle')">⭕ วงกลม</button><button data-t="arrow" onclick="drawTool('arrow')">➡️ ลูกศร</button><button data-t="rect" onclick="drawTool('rect')">▭ กรอบ</button><button data-t="pen" onclick="drawTool('pen')">✍️ ปากกา</button>
+  <span style="width:6px"></span>
+  <button class="sw on" data-c="#e53935" style="background:#e53935" onclick="drawColor('#e53935')"></button><button class="sw" data-c="#ffd600" style="background:#ffd600" onclick="drawColor('#ffd600')"></button><button class="sw" data-c="#ffffff" style="background:#fff" onclick="drawColor('#ffffff')"></button>
+  <span style="flex:1"></span>
+  <button onclick="drawUndo()">↶ เลิกทำ</button><button onclick="drawClear()">🗑 ล้าง</button>
+ </div>
+ <div class="dwrap"><canvas id="dCanvas"></canvas></div>
+ <p class="muted" style="margin:6px 0 0">ลากนิ้ว/เมาส์บนรูปเพื่อวาด · บันทึกแล้วรูปในรายการและ PDF จะมีเครื่องหมายนี้</p>
+ <div class="mfoot"><span></span><div class="row"><button class="btn sec" onclick="closeModal('mDraw')">ยกเลิก</button><button class="btn" onclick="drawSave()">💾 บันทึกรูป</button></div></div>
+</div></div>
+
+<!-- ค่าใช้จ่าย -->
+<div class="modal hidden noprint" id="mExp"><div class="sheet">
+ <h3>💸 บันทึกค่าใช้จ่าย</h3>
+ <div class="grid"><div><label>วันที่</label><input type="date" id="eD"></div><div><label>ประเภท</label><select id="eType"><option value="fuel">⛽ ค่าน้ำมัน</option><option value="toll">🛣️ ทางด่วน / ที่จอดรถ</option><option value="tool">🧰 อุปกรณ์ / ของใช้</option><option value="other">📦 อื่นๆ</option></select></div>
+ <div><label>จำนวนเงิน (บาท)</label><input type="number" id="eAmt" inputmode="decimal" min="0" step="0.01"></div><div><label>หมายเหตุ</label><input id="eNote" placeholder="เช่น เติมเต็มถัง"></div></div>
+ <div class="row mt end"><button class="btn sec" onclick="closeModal('mExp')">ยกเลิก</button><button class="btn" onclick="saveExp()">💾 บันทึก</button></div>
+</div></div>
+
 <!-- DEFECT MODAL -->
 <div class="modal hidden noprint" id="mDefect"><div class="sheet wide">
  <div class="row between mb"><h3 id="mTitle" style="margin:0">รายการ Defect</h3><button class="btn sm sec" onclick="closeModal('mDefect')">✕</button></div>
@@ -1153,13 +1192,13 @@ const BASE_ROOMS=['หน้าบ้าน','ที่จอดรถ','โถ�
 const BASE_PHRASES=[['ผนังสีเลอะ สีด่าง ผิวไม่เรียบ มุมเลื้อย มีรอยร้าวผิว','MINOR'],['เก็บงานสีฝ้าเพดาน กันขอบฝ้า-ผนังให้เรียบร้อย','MINOR'],['กระเบื้องบิ่น แก้ไขให้เรียบร้อย','MINOR'],['วงกบเลอะเปื้อน สีด่าง เป็นรอย เก็บงานประกอบวงกบให้เรียบร้อย','MINOR'],['วงกบไม่แนบผนัง','MINOR'],['กระเบื้องโพรง เคาะแล้วมีเสียงกลวง','MAJOR'],['ยาแนวไม่เต็ม ไม่เรียบร้อย','MINOR'],['ประตูปิดไม่สนิท ฝืด ปรับบานให้เรียบร้อย','MINOR'],['หน้าต่างปิดไม่สนิท ซิลิโคนไม่เรียบร้อย','MINOR'],['ปลั๊ก/สวิตช์ติดตั้งไม่แนบผนัง','MINOR'],['ปลั๊กไม่มีสายดิน / ขั้วสลับ','MAJOR'],['มีน้ำรั่วซึม','MAJOR'],['พื้นห้องน้ำน้ำขัง ระบายน้ำไม่ดี','MAJOR'],['สุขภัณฑ์ติดตั้งไม่แน่น ซิลิโคนไม่เรียบร้อย','MINOR'],['รางน้ำ / ท่อระบายน้ำไม่เรียบร้อย','MINOR'],['ทำความสะอาดให้เรียบร้อย','MINOR']];
 const BASE_TIMES=['08:00 - 10:00','10:00 - 12:00','12:00 - 14:00','13:00 - 15:00','14:00 - 16:00','16:00 - 18:00','18:00 - 20:00'];
 const BASE_WEATHER=['แจ่มใส','มีเมฆบางส่วน','มีเมฆมาก','มีเมฆมาก / ครึ้ม','ฝนตกปรอยๆ','ฝนตกหนัก'];
-const DEF_SET={company:'purehomecheck',phone:'',logo:'',showDate:false,showTime:false,showWeather:true,apiKey:'',clientId:'',appId:'',useTasks:false,useCal:false,holCal:false,autoFolder:false,autoBackup:false,autoPhotos:false,cloudSync:false,bookOn:false,bookUrl:'',bookDays:60,bookMax:0,bookKey:'',bookAdminKey:'',adminPin:'',adminEmail:'',lineId:'',slipHours:24,slipPrep:'กุญแจบ้าน หรือนัดเจ้าหน้าที่โครงการ\nเปิดน้ำ เปิดไฟ ให้พร้อมใช้งาน\nแบบบ้าน / ผังห้อง (ถ้ามี)\nผู้ประสานงานอยู่หน้างาน',rootFolderId:'',lastSource:'friend'};
+const DEF_SET={company:'purehomecheck',phone:'',logo:'',showDate:false,showTime:false,showWeather:true,apiKey:'',clientId:'',appId:'',useTasks:false,useCal:false,holCal:false,autoFolder:false,autoBackup:false,autoPhotos:false,cloudSync:false,bookOn:false,bookUrl:'',bookDays:60,bookMax:0,bookKey:'',bookAdminKey:'',adminPin:'',adminEmail:'',remTpl:'',lineId:'',slipHours:24,slipPrep:'กุญแจบ้าน หรือนัดเจ้าหน้าที่โครงการ\nเปิดน้ำ เปิดไฟ ให้พร้อมใช้งาน\nแบบบ้าน / ผังห้อง (ถ้ามี)\nผู้ประสานงานอยู่หน้างาน',rootFolderId:'',lastSource:'friend'};
 // ข้อมูลรถ: cfg = ตั้งค่า, odo = เลขไมล์รายสัปดาห์, svc = ประวัติเข้าศูนย์
 const CAR_CFG={name:'',every:10000,lead:7,slot:'',ask:7,auto:true,lockId:'',lockFor:0};
 const carFresh=()=>({cfg:{...CAR_CFG},odo:[],svc:[]});
 const carNorm=c=>{c=c&&typeof c==='object'?c:{};return{cfg:{...CAR_CFG,...(c.cfg||{})},odo:Array.isArray(c.odo)?c.odo:[],svc:Array.isArray(c.svc)?c.svc:[]}};
-function fresh(){return{v:3,account:'',settings:{...DEF_SET},inspectors:[],phrases:BASE_PHRASES.map(([text,level])=>({id:uid(),text,level})),rooms:[...BASE_ROOMS],times:[...BASE_TIMES],weathers:[...BASE_WEATHER],holidays:[],jobs:[],repIndex:[],gTrash:[],car:carFresh()}}
-function normalize(s){const f=fresh(),o={...f,...s};o.settings={...DEF_SET,...(s.settings||{})};o.account=s.account||'';['inspectors','phrases','rooms','times','weathers','holidays','jobs','repIndex','gTrash'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=f[k]});o.car=carNorm(s.car);return o}
+function fresh(){return{v:3,account:'',settings:{...DEF_SET},inspectors:[],phrases:BASE_PHRASES.map(([text,level])=>({id:uid(),text,level})),rooms:[...BASE_ROOMS],times:[...BASE_TIMES],weathers:[...BASE_WEATHER],holidays:[],jobs:[],repIndex:[],gTrash:[],expenses:[],car:carFresh()}}
+function normalize(s){const f=fresh(),o={...f,...s};o.settings={...DEF_SET,...(s.settings||{})};o.account=s.account||'';['inspectors','phrases','rooms','times','weathers','holidays','jobs','repIndex','gTrash','expenses'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=f[k]});o.car=carNorm(s.car);return o}
 let S=fresh();
 
 /* ===== IndexedDB ===== */
@@ -1253,7 +1292,7 @@ function renderJobs(){
  let cur=null,h='';
  js.forEach(j=>{const d=j.date||'';if(d!==cur){cur=d;h+=`<div class="dgh">${d?dayLabel(d):'ยังไม่นัดวัน'}</div>`}h+=jobCard(j)});
  $('jobList').innerHTML=h||'<div class="card muted">ไม่มีงานในรายการนี้</div>';
- renderCarBar();
+ renderCarBar();renderRemBar();
 }
 function lockCard(j){
  return `<div class="jc lock ${j.source==='own'?'own':'friend'}">
@@ -1288,6 +1327,7 @@ function jobCard(j){
   <button onclick="jobReport('${j.id}')">📄 ${hasRep?'เปิดรายงาน':'สร้างรายงาน'}</button>
   <button onclick="openSlip('${j.id}')">🧾 ใบนัด</button>
   ${map?`<a href="${esc(map)}" target="_blank" rel="noopener">📍 แผนที่</a>`:''}
+  <button onclick="remShow('${j.id}')">📲 ข้อความเตือน</button>
   <button class="s2" onclick="openMove('${j.id}')">⏩ เลื่อนนัด</button>
   <button class="s2" onclick="nextRound('${j.id}')">🔁 นัดตรวจครั้งถัดไป</button>
   <button class="s2" onclick="jobFolder('${j.id}')">📁 ${j.driveFolder?'เปิดโฟลเดอร์':'โฟลเดอร์'}</button>
@@ -1769,7 +1809,7 @@ function mergeList(b=[],l=[],r=[],key){
 function mergeMeta(b,l,r){
  const o={v:3,account:''};
  o.settings=merge3(b.settings,l.settings,r.settings)||{};
- for(const k of ['jobs','holidays','inspectors','phrases','repIndex'])o[k]=mergeList(b[k],l[k],r[k],x=>x.id);
+ for(const k of ['jobs','holidays','inspectors','phrases','repIndex','expenses'])o[k]=mergeList(b[k],l[k],r[k],x=>x.id);
  o.gTrash=mergeList(b.gTrash,l.gTrash,r.gTrash,x=>x.t+':'+x.id);
  {const B=carNorm(b.car),L=carNorm(l.car),R=carNorm(r.car);o.car={cfg:merge3(B.cfg,L.cfg,R.cfg)||{},odo:mergeList(B.odo,L.odo,R.odo,x=>x.id),svc:mergeList(B.svc,L.svc,R.svc,x=>x.id)}}
  for(const k of ['rooms','times','weathers'])o[k]=mergeList(b[k],l[k],r[k]);
@@ -2081,17 +2121,38 @@ function incTotals(list){
  const net=x=>x[0]-x[1],fmt=x=>`${money(x[0])} · -${money(x[1])} · <b>${money(net(x))}</b> บาท`,tn=net(all),pct=x=>tn?Math.round(net(x)/tn*100):0;
  return `<div class="tot"><div class="sumline own"><span>ของเราเอง</span><span>${fmt(own)}</span></div><div class="sumline fr"><span>รับจากเพื่อน</span><span>${fmt(fr)}</span></div><div class="sumline muted"><span>สัดส่วน</span><span>ของเราเอง ${pct(own)}% : รับจากเพื่อน ${pct(fr)}%</span></div><div class="sumline big"><span>รายรับรวม</span><span>${fmt(all)}</span></div></div>`;
 }
+// กำไรสุทธิ = รายรับที่ได้รับแล้ว − ค่าผู้ช่วย − ค่าน้ำมัน/ค่าใช้จ่ายอื่น − ค่าเข้าศูนย์ (จากเมนู 🚗 ดูแลรถ)
+const EXP_T={fuel:'⛽ ค่าน้ำมัน',toll:'🛣️ ทางด่วน / ที่จอดรถ',tool:'🧰 อุปกรณ์ / ของใช้',other:'📦 อื่นๆ'};
+function profitOf(p){
+ const mj=realJobs().filter(j=>j.date&&j.date.startsWith(p)&&j.paid),inc=mj.reduce((s,j)=>s+(+j.fee||0),0),asst=mj.reduce((s,j)=>s+(+j.assistFee||0),0);
+ const ex=S.expenses.filter(e=>e.d&&e.d.startsWith(p)),by=k=>ex.filter(e=>e.type===k).reduce((s,e)=>s+(+e.amt||0),0);
+ const svc=S.car.svc.filter(x=>x.d&&x.d.startsWith(p)).reduce((s,x)=>s+(+x.cost||0),0);
+ const fuel=by('fuel'),other=by('toll')+by('tool')+by('other'),cost=asst+fuel+other+svc;
+ return{inc,asst,fuel,other,svc,cost,net:inc-cost,ex};
+}
+function openExp(type){$('eD').value=todayStr();$('eType').value=type||'fuel';$('eAmt').value='';$('eNote').value='';openModal('mExp');setTimeout(()=>$('eAmt').focus(),100)}
+function saveExp(){const amt=+$('eAmt').value;if(!(amt>0))return toast('ใส่จำนวนเงิน');S.expenses.push({id:uid(),d:$('eD').value||todayStr(),type:$('eType').value,amt,note:$('eNote').value.trim()});saveMeta();closeModal('mExp');rerender();if(view==='car')renderCar();toast('บันทึกค่าใช้จ่ายแล้ว ✅')}
+function delExp(id){if(!confirm('ลบค่าใช้จ่ายนี้?'))return;S.expenses=S.expenses.filter(e=>e.id!==id);saveMeta();rerender()}
 function renderInc(){
  const ym=`${incY}-${pad(incM+1)}`,js=realJobs().filter(j=>j.date&&j.date.startsWith(ym)).sort((a,b)=>codeKey(a)-codeKey(b)||a.date.localeCompare(b.date));
  const n=new Date(),isNow=n.getFullYear()===incY&&n.getMonth()===incM;
  $('incLbl').textContent=`เดือน ${incM+1}/${be(incY)}`;
- const net=j=>(+j.fee||0)-(+j.assistFee||0);
- let yr='',tp=0,tu=0,tc=0;
- for(let m=0;m<12;m++){const p=`${incY}-${pad(m+1)}`,mj=realJobs().filter(j=>j.date&&j.date.startsWith(p));if(!mj.length)continue;const pd=mj.filter(j=>j.paid).reduce((s,j)=>s+net(j),0),un=mj.filter(j=>!j.paid).reduce((s,j)=>s+net(j),0);tp+=pd;tu+=un;tc+=mj.length;yr+=`<tr class="click" onclick="incM=${m};renderInc();setHead();scrollTo(0,0)"><td>${m+1}/${be(incY)}</td><td class="num">${mj.length}</td><td class="num">${money(pd)}</td><td class="num">${money(un)}</td></tr>`}
- $('incBody').innerHTML=`<div class="card"><h3>${isNow?'เดือนนี้':'เดือน'} (${incM+1}/${be(incY)})</h3>
+ const net=j=>(+j.fee||0)-(+j.assistFee||0),P=profitOf(ym);
+ let yr='',tp=0,tu=0,tc=0,tx=0,tn=0;
+ for(let m=0;m<12;m++){const p=`${incY}-${pad(m+1)}`,mj=realJobs().filter(j=>j.date&&j.date.startsWith(p)),q=profitOf(p);if(!mj.length&&!q.cost)continue;const pd=mj.filter(j=>j.paid).reduce((s,j)=>s+net(j),0),un=mj.filter(j=>!j.paid).reduce((s,j)=>s+net(j),0),xc=q.fuel+q.other+q.svc;tp+=pd;tu+=un;tc+=mj.length;tx+=xc;tn+=q.net;yr+=`<tr class="click" onclick="incM=${m};renderInc();setHead();scrollTo(0,0)"><td>${m+1}/${be(incY)}</td><td class="num">${mj.length}</td><td class="num">${money(pd)}</td><td class="num neg">${xc?'-'+money(xc):'0'}</td><td class="num"><b>${money(q.net)}</b></td><td class="num">${money(un)}</td></tr>`}
+ const exRows=[...P.ex.map(e=>({d:e.d,t:EXP_T[e.type]||e.type,n:e.note,a:e.amt,id:e.id})),...S.car.svc.filter(x=>x.d&&x.d.startsWith(ym)&&+x.cost).map(x=>({d:x.d,t:'🔧 เข้าศูนย์',n:x.note,a:x.cost}))].sort((a,b)=>a.d.localeCompare(b.d));
+ $('incBody').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">💵 กำไรสุทธิ ${isNow?'เดือนนี้':''} (${incM+1}/${be(incY)})</h3><button class="btn sm" onclick="openExp('fuel')">⛽ บันทึกค่าน้ำมัน / ค่าใช้จ่าย</button></div>
+ <div class="pf"><span>รายรับที่ได้รับแล้ว</span><span class="num">${money(P.inc)}</span>
+ <span>− ค่าผู้ช่วย</span><span class="num neg">-${money(P.asst)}</span>
+ <span>− ค่าน้ำมัน</span><span class="num neg">-${money(P.fuel)}</span>
+ <span>− ค่าเข้าศูนย์ / ซ่อมรถ</span><span class="num neg">-${money(P.svc)}</span>
+ <span>− ค่าใช้จ่ายอื่น (ทางด่วน อุปกรณ์ ฯลฯ)</span><span class="num neg">-${money(P.other)}</span>
+ <span class="tot">กำไรสุทธิ</span><span class="num tot" style="color:${P.net<0?'#b91c1c':'#166534'}">${money(P.net)}</span></div>
+ ${exRows.length?`<details class="mt"><summary class="muted" style="cursor:pointer">รายการค่าใช้จ่าย ${exRows.length} รายการ</summary><div class="clog">${exRows.map(x=>`<div><span>${thShort(x.d)} · ${x.t}${x.n?`<br><small class="muted">${esc(x.n)}</small>`:''}</span><span><b>${money(x.a)}</b>${x.id?` <button onclick="delExp('${x.id}')">✕</button>`:''}</span></div>`).join('')}</div></details>`:''}</div>
+ <div class="card"><h3>${isNow?'เดือนนี้':'เดือน'} (${incM+1}/${be(incY)})</h3>
  <div class="ok-h">✓ รับรู้แล้ว (รับเงินแล้ว)</div>${incTable(js.filter(j=>j.paid))}${incTotals(js.filter(j=>j.paid))}
  <div class="pend"><div class="pend-h">⏳ ยังไม่รับรู้ (จองไว้ ยังไม่ได้รับเงิน)</div>${incTable(js.filter(j=>!j.paid))}${incTotals(js.filter(j=>!j.paid))}</div></div>
- <div class="card"><h3>สรุปทั้งปี ${be(incY)} (คงเหลือหลังหักค่าผู้ช่วย)</h3>${yr?`<table class="itbl"><tr><th>เดือน</th><th>งาน</th><th>รับแล้ว</th><th>ยังไม่รับ</th></tr>${yr}<tr><td><b>รวม</b></td><td class="num"><b>${tc}</b></td><td class="num"><b>${money(tp)}</b></td><td class="num"><b>${money(tu)}</b></td></tr></table>`:'<p class="muted">ยังไม่มีงานในปีนี้</p>'}</div>`;
+ <div class="card"><h3>สรุปทั้งปี ${be(incY)}</h3>${yr?`<div style="overflow-x:auto"><table class="itbl"><tr><th>เดือน</th><th>งาน</th><th>รับแล้ว*</th><th>ค่าใช้จ่าย</th><th>กำไรสุทธิ</th><th>ยังไม่รับ</th></tr>${yr}<tr><td><b>รวม</b></td><td class="num"><b>${tc}</b></td><td class="num"><b>${money(tp)}</b></td><td class="num neg"><b>-${money(tx)}</b></td><td class="num"><b>${money(tn)}</b></td><td class="num"><b>${money(tu)}</b></td></tr></table></div><p class="muted" style="margin:6px 0 0">* หักค่าผู้ช่วยแล้ว · ค่าใช้จ่าย = ค่าน้ำมัน + ค่าเข้าศูนย์ + อื่นๆ</p>`:'<p class="muted">ยังไม่มีงานในปีนี้</p>'}</div>`;
 }
 
 /* ===== สมุดตรวจบ้าน ===== */
@@ -2273,7 +2334,7 @@ function getSeg(id){return $(id).querySelector('.on')?.dataset.v}
 function renderPhraseSel(){$('mPhrase').classList.add('hidden');$('mPhrase').innerHTML=S.phrases.map((p,i)=>`<button type="button" class="pdd-i" data-i="${i}"><b class="${p.level}">${p.level}</b> ${esc(p.text)}</button>`).join('')||'<div class="muted" style="padding:8px">ยังไม่มีวลี</div>'}
 function renderTmp(){
  if(mainIdx>=tmpPhotos.length)mainIdx=Math.max(0,tmpPhotos.length-1);
- $('mMain').innerHTML=tmpPhotos.length?`<img src="${esc(tmpPhotos[mainIdx])}" alt=""><span class="zoomhint">🔍 แตะเพื่อดูเต็มจอ</span>`:'<div class="empty">ยังไม่มีรูป<br><small>เพิ่มรูปจากปุ่มด้านล่าง</small></div>';
+ $('mMain').innerHTML=tmpPhotos.length?`<img src="${esc(tmpPhotos[mainIdx])}" alt=""><button type="button" class="drawbtn" onclick="event.stopPropagation();openDraw(mainIdx)">✏️ วาดวงกลม/ลูกศร</button><span class="zoomhint">🔍 แตะเพื่อดูเต็มจอ</span>`:'<div class="empty">ยังไม่มีรูป<br><small>เพิ่มรูปจากปุ่มด้านล่าง</small></div>';
  $('mPhotos').innerHTML=tmpPhotos.map((p,i)=>`<div class="ph ${i===mainIdx?'on':''}" onclick="mainIdx=${i};renderTmp()"><img src="${esc(p)}" alt=""><button onclick="event.stopPropagation();rmPhoto(${i})">×</button></div>`).join('');
 }
 function rmPhoto(i){if(!confirm('ลบรูปนี้?'))return;tmpPhotos.splice(i,1);renderTmp()}
@@ -2661,9 +2722,9 @@ async function importPdfFiles(inp){
 let tmpLogo='';
 function renderLogo(){$('sLogoPrev').innerHTML=tmpLogo?`<img src="${tmpLogo}" alt="">`:'<small>ไม่มีโลโก้</small>'}
 async function pickLogo(inp){const f=inp.files[0];inp.value='';if(!f)return;try{tmpLogo=await resizeBlob(f,f.name,400);renderLogo()}catch(e){toast('⚠️ '+e.message)}}
-const SF={sAdminPin:'adminPin',sAdminEmail:'adminEmail',sBookUrl:'bookUrl',sBookDays:'bookDays',sBookMax:'bookMax',sCompany:'company',sPhone:'phone',sLineId:'lineId',sSlipHours:'slipHours',sSlipPrep:'slipPrep',sApiKey:'apiKey',sClientId:'clientId',sAppId:'appId'},SC={sUseTasks:'useTasks',sUseCal:'useCal',sHolCal:'holCal',sAutoFolder:'autoFolder',sAutoBackup:'autoBackup',sCloudSync:'cloudSync',sAutoPhotos:'autoPhotos',sBookOn:'bookOn'};
-function renderSet(){const s=S.settings;showStorage();setTimeout(()=>{const el=$('bookStat');if(el)el.textContent=bkStat||(s.bookOn?'':'ปิดอยู่')});for(const k in SF)$(k).value=s[SF[k]]||'';for(const k in SC)$(k).checked=!!s[SC[k]];tmpLogo=s.logo||'';renderLogo();renderAcct();setSyncUI();['inspectors','phrases','rooms','times','weathers'].forEach(renderL)}
-function saveSettings(quiet){const s=S.settings,oldId=s.clientId;for(const k in SF)s[SF[k]]=$(k).value.trim();for(const k in SC)s[SC[k]]=$(k).checked;s.logo=tmpLogo;if(oldId!==s.clientId)clearTok();saveMeta();if(quiet!==true)toast('บันทึกการตั้งค่าแล้ว')}
+const SF={sAdminPin:'adminPin',sAdminEmail:'adminEmail',sBookUrl:'bookUrl',sBookDays:'bookDays',sBookMax:'bookMax',sCompany:'company',sPhone:'phone',sLineId:'lineId',sSlipHours:'slipHours',sSlipPrep:'slipPrep',sRemTpl:'remTpl',sApiKey:'apiKey',sClientId:'clientId',sAppId:'appId'},SC={sUseTasks:'useTasks',sUseCal:'useCal',sHolCal:'holCal',sAutoFolder:'autoFolder',sAutoBackup:'autoBackup',sCloudSync:'cloudSync',sAutoPhotos:'autoPhotos',sBookOn:'bookOn'};
+function renderSet(){const s=S.settings;showStorage();setTimeout(()=>{const el=$('bookStat');if(el)el.textContent=bkStat||(s.bookOn?'':'ปิดอยู่')});for(const k in SF)$(k).value=s[SF[k]]||'';if(!s.remTpl)$('sRemTpl').value=REM_TPL;for(const k in SC)$(k).checked=!!s[SC[k]];tmpLogo=s.logo||'';renderLogo();renderAcct();setSyncUI();['inspectors','phrases','rooms','times','weathers'].forEach(renderL)}
+function saveSettings(quiet){const s=S.settings,oldId=s.clientId;for(const k in SF)s[SF[k]]=$(k).value.trim();if(s.remTpl===REM_TPL.trim())s.remTpl='';for(const k in SC)s[SC[k]]=$(k).checked;s.logo=tmpLogo;if(oldId!==s.clientId)clearTok();saveMeta();if(quiet!==true)toast('บันทึกการตั้งค่าแล้ว')}
 function renderL(k){
  const a=S[k];
  $('L_'+k).innerHTML=a.map((it,i)=>{let label,extra='';
@@ -2740,6 +2801,77 @@ async function onBackOnline(){
  try{if(S.gTrash.length)await flushTrash();if(gOn())for(const j of S.jobs.filter(needSync)){try{await runG(j)}catch(e){console.warn(e)}}}catch(e){console.warn(e)}
  if(S.settings.cloudSync)syncNow(true);else rerender();
 }
+/* ===== 📲 ข้อความเตือนลูกค้าก่อนวันนัด ===== */
+const REM_TPL=`สวัสดีครับ คุณ{ลูกค้า} 🙏
+{บริษัท} ขอยืนยันนัดตรวจบ้านนะครับ
+📅 {วันที่}
+🕒 {เวลา}
+🏠 {โครงการ} บ้านเลขที่ {บ้านเลขที่} (ตรวจครั้งที่ {ครั้งที่})
+
+รบกวนเตรียม:
+{เตรียม}
+
+หากต้องการเลื่อนนัด รบกวนแจ้งล่วงหน้าด้วยนะครับ
+📞 {เบอร์} {LINE}
+ขอบคุณครับ`;
+function remText(j){
+ const st=S.settings,insp=S.inspectors.find(i=>i.id===j.inspectorId),tm=addDays(todayStr(),1);
+ const day=new Date(j.date+'T00:00:00').toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const prep=String(st.slipPrep||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>'• '+x).join('\n')||'• -';
+ const V={'ลูกค้า':j.customer||'ลูกค้า','วันที่':(j.date===tm?'พรุ่งนี้ ':j.date===todayStr()?'วันนี้ ':'')+day,'เวลา':j.timeSlot?j.timeSlot.replace(/\s*-\s*/,' – ')+' น.':'ตามที่นัดหมาย','โครงการ':j.project||'-','บ้านเลขที่':j.house||'-','ครั้งที่':j.round||1,'เตรียม':prep,'บริษัท':st.company||'ทีมตรวจบ้าน','เบอร์':st.phone||insp?.phone||'','LINE':st.lineId?'· LINE '+st.lineId:''};
+ return (st.remTpl||REM_TPL).replace(/\{([^}]+)\}/g,(m,k)=>k in V?String(V[k]):m).replace(/[ \t]+\n/g,'\n').trim();
+}
+const remDone=j=>j.remFor===j.date;
+const remJobs=()=>{const tm=addDays(todayStr(),1);return S.jobs.filter(j=>j.date===tm&&!j.lockOnly&&!j.done).sort((a,b)=>startTime(a.timeSlot).localeCompare(startTime(b.timeSlot)))};
+function remMark(id){const j=getJob(id);if(j&&!remDone(j)){j.remFor=j.date;saveMeta()}renderRemBar()}
+async function remCopy(id){const j=getJob(id);if(!j)return;const t=remText(j);try{await navigator.clipboard.writeText(t);toast('คัดลอกข้อความแล้ว ✅ วางใน LINE ได้เลย');remMark(id)}catch{showText('📲 ข้อความเตือนลูกค้า',t)}}
+function remLine(id){const j=getJob(id);if(!j)return;window.open('https://line.me/R/share?text='+encodeURIComponent(remText(j)),'_blank');remMark(id)}
+function remShow(id){const j=getJob(id);if(!j)return;showText(`📲 ข้อความเตือนลูกค้า — ${j.customer||j.project||''}`,remText(j))}
+function renderRemBar(){
+ const el=$('remBar');if(!el)return;const js=remJobs();if(!js.length){el.innerHTML='';return}
+ const left=js.filter(j=>!remDone(j)).length;
+ el.innerHTML=`<div class="rembar"><b>📲 เตือนลูกค้านัดพรุ่งนี้ ${left?`(${left} ราย ยังไม่ได้ส่ง)`:'· ส่งครบแล้ว ✅'}</b>${js.map(j=>`<div class="rem-i ${remDone(j)?'sent':''}"><span>${remDone(j)?'✅ ':''}<b>${esc(j.customer||'-')}</b> · ${esc(j.timeSlot||'ทั้งวัน')}<br><small class="muted">${esc(j.project||'')} ${esc(j.house||'')}${j.custPhone?' · '+esc(j.custPhone):''}</small></span><span class="row"><button class="btn sm sec" onclick="remShow('${j.id}')">👁 ดู</button><button class="btn sm sec" onclick="remCopy('${j.id}')">📋 คัดลอก</button><button class="btn sm green" onclick="remLine('${j.id}')">💬 LINE</button></span></div>`).join('')}</div>`;
+}
+function remCheck(){const n=remJobs().filter(j=>!remDone(j)).length;if(!n)return;let k='';try{k=localStorage.getItem('remAsk')||''}catch{}if(k===todayStr())return;try{localStorage.setItem('remAsk',todayStr())}catch{}notify('📲 พรุ่งนี้มีนัดตรวจ '+n+' งาน','เปิดแอปแล้วกด 💬 LINE เพื่อส่งข้อความเตือนลูกค้า',true)}
+
+/* ===== ✏️ วาดวงกลม / ลูกศร / กรอบ บนรูป ===== */
+let DR=null;
+function openDraw(i){
+ const src=tmpPhotos[i];if(!src)return;
+ const im=new Image();if(/^https?:/i.test(src))im.crossOrigin='anonymous';
+ im.onload=()=>{const max=1600,sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=$('dCanvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
+  DR={i,im,shapes:[],cur:null,tool:DR?.tool||'circle',color:DR?.color||'#e53935',lw:Math.max(4,Math.round(Math.max(c.width,c.height)/160))};drawTool(DR.tool);drawColor(DR.color);drawRender();openModal('mDraw')};
+ im.onerror=()=>toast('เปิดรูปนี้เพื่อวาดไม่ได้ (รูปจากลิงก์ภายนอก) — ลองเพิ่มรูปจากเครื่องแทน',5000);
+ im.src=src;
+}
+function drawTool(t){if(DR)DR.tool=t;document.querySelectorAll('#dTools [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+function drawColor(c){if(DR)DR.color=c;document.querySelectorAll('#dTools [data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===c))}
+function drawUndo(){if(DR&&DR.shapes.length){DR.shapes.pop();drawRender()}}
+function drawClear(){if(DR&&DR.shapes.length&&confirm('ล้างที่วาดทั้งหมด?')){DR.shapes=[];drawRender()}}
+function drawShape(x,sh){
+ x.strokeStyle=sh.c;x.lineWidth=sh.w;x.lineCap='round';x.lineJoin='round';x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=sh.w*.8;x.beginPath();
+ const [a,b]=[sh.p[0],sh.p.at(-1)];
+ if(sh.t==='circle'){const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,rx=Math.max(4,Math.abs(b.x-a.x)/2),ry=Math.max(4,Math.abs(b.y-a.y)/2);x.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);x.stroke()}
+ else if(sh.t==='rect'){x.strokeRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y))}
+ else if(sh.t==='arrow'){const ang=Math.atan2(b.y-a.y,b.x-a.x),hl=sh.w*4.5;x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();x.beginPath();x.moveTo(b.x,b.y);x.lineTo(b.x-hl*Math.cos(ang-0.45),b.y-hl*Math.sin(ang-0.45));x.lineTo(b.x-hl*Math.cos(ang+0.45),b.y-hl*Math.sin(ang+0.45));x.closePath();x.fillStyle=sh.c;x.fill()}
+ else{sh.p.forEach((q,k)=>k?x.lineTo(q.x,q.y):x.moveTo(q.x,q.y));x.stroke()}
+ x.shadowBlur=0;
+}
+function drawRender(){const c=$('dCanvas'),x=c.getContext('2d');x.drawImage(DR.im,0,0,c.width,c.height);[...DR.shapes,...(DR.cur?[DR.cur]:[])].forEach(sh=>drawShape(x,sh))}
+(()=>{const c=$('dCanvas');if(!c)return;
+ const pt=e=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height}};
+ c.addEventListener('pointerdown',e=>{if(!DR)return;e.preventDefault();c.setPointerCapture(e.pointerId);DR.cur={t:DR.tool,c:DR.color,w:DR.lw,p:[pt(e)]}});
+ c.addEventListener('pointermove',e=>{if(!DR?.cur)return;e.preventDefault();const p=pt(e);if(DR.cur.t==='pen')DR.cur.p.push(p);else DR.cur.p[1]=p;drawRender()});
+ const end=()=>{if(!DR?.cur)return;const s=DR.cur,a=s.p[0],b=s.p.at(-1);DR.cur=null;if(s.p.length>1&&Math.hypot(b.x-a.x,b.y-a.y)>6)DR.shapes.push(s);drawRender()};
+ c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+})();
+function drawSave(){
+ if(!DR)return closeModal('mDraw');if(!DR.shapes.length){closeModal('mDraw');return}
+ drawRender();const c=$('dCanvas');
+ try{c.toBlob(b=>{if(!b)return toast('บันทึกรูปไม่สำเร็จ');const fr=new FileReader();fr.onload=()=>{tmpPhotos[DR.i]=fr.result;mainIdx=DR.i;closeModal('mDraw');renderTmp();toast('บันทึกรูปที่วาดแล้ว ✅ กดบันทึกรายการเพื่อเก็บ')};fr.readAsDataURL(b)},'image/jpeg',0.86)}
+ catch(e){toast('บันทึกรูปนี้ไม่ได้ (รูปจากลิงก์ภายนอก)',5000)}
+}
+
 /* ===== 🚗 ดูแลรถ: เตือนเข้าศูนย์ตามเลขไมล์ + ล็อคคิวเข้าศูนย์อัตโนมัติ ===== */
 const kmFmt=n=>Math.round(+n||0).toLocaleString('en-US');
 const dayDiff=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);
@@ -2832,6 +2964,7 @@ function renderCar(){
    :`<div class="row mt"><button class="btn sec" onclick="carLockNow()">🔒 ล็อคคิวเข้าศูนย์ตอนนี้</button><span class="muted">${cfg.auto?`หรือรอให้แอปล็อคให้เองเมื่อเหลือ ≤ ${st.lead} วัน`:''}</span></div>`;
  }
  $('carSum').innerHTML=h;
+ {const ym=todayStr().slice(0,7),f=S.expenses.filter(e=>e.type==='fuel'&&e.d&&e.d.startsWith(ym));$('cFuel').textContent=f.length?`เดือนนี้เติม ${f.length} ครั้ง รวม ${money(f.reduce((s,e)=>s+(+e.amt||0),0))} บาท (ดูกำไรสุทธิที่ 💰 สรุปรายรับ)`:'ยังไม่มีค่าน้ำมันเดือนนี้ — ค่าน้ำมันจะถูกหักในหน้า 💰 สรุปรายรับ'}
  const c=cfg;$('cName').value=c.name||'';$('cEvery').value=c.every;$('cLead').value=c.lead;$('cSlot').value=c.slot||'';$('cAsk').value=c.ask;$('cAuto').checked=!!c.auto;
  if(!$('cOdoD').value)$('cOdoD').value=t;if(!$('cSvcD').value)$('cSvcD').value=t;fillDatalists();
  const od=[...S.car.odo].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,10);
@@ -2880,7 +3013,7 @@ function renderCar(){
  setInterval(()=>{if(document.visibilityState==='visible')bookPoll(true)},60000);
  setTimeout(()=>bookPoll(true),1500);
  go('jobs');setSyncUI();
- setTimeout(carCheck,2500);setInterval(()=>{if(document.visibilityState==='visible')carCheck()},3600e3);
+ setTimeout(carCheck,2500);setTimeout(remCheck,3500);setInterval(()=>{if(document.visibilityState==='visible')carCheck()},3600e3);
  if(canAuto())syncNow(true);
 })();
 </script>
