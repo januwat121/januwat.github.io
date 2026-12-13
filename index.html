@@ -78,6 +78,14 @@ label{font-size:13px;color:var(--mut);display:block;margin:8px 0 3px}
 .fil button{flex:none;font-family:inherit;font-size:14px;border:1px solid #d1d5db;background:#fff;border-radius:20px;padding:5px 12px;cursor:pointer}
 .fil button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 /* job card */
+.carbar{border-radius:14px;padding:12px 14px;margin-bottom:12px;border:1px solid #dbe3ea;background:#f4f8fb;cursor:pointer}
+.carbar.near{background:#fff8e1;border-color:#f3dd8a}.carbar.due{background:#fdecee;border-color:#f5b5bb}
+.carbar b{font-size:15px}.carbar .cb-s{font-size:13.5px;color:#4b5563;margin-top:2px}
+.carbar .cb-in{display:flex;gap:8px;margin-top:10px;cursor:default}.carbar .cb-in input{flex:1;min-width:0;font-size:17px}
+.cgauge{height:14px;background:#edf1ef;border-radius:8px;overflow:hidden;margin:10px 0 6px}.cgauge i{display:block;height:100%;background:linear-gradient(90deg,#86b89a,#2f7a4a)}
+.cgauge.near i{background:linear-gradient(90deg,#f3c969,#d99a12)}.cgauge.due i{background:linear-gradient(90deg,#f19aa2,#c62828)}
+.cstat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.cstat div{background:#f7f7f4;border-radius:12px;padding:10px;text-align:center}.cstat b{display:block;font-size:18px}.cstat span{font-size:12.5px;color:var(--mut)}
+.clog{font-size:14px}.clog div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}.clog div:last-child{border:0}.clog button{border:0;background:none;color:#b91c1c;cursor:pointer;font-size:14px}
 .dgh{font-weight:700;margin:16px 4px 6px;font-size:15px}
 .dgh .td{background:var(--ink);color:#fff;border-radius:6px;padding:1px 8px;font-size:12px;margin-left:6px}
 .dgh .td.sec{background:#e5e7eb;color:#111}
@@ -431,8 +439,39 @@ details.card[open] summary::before{content:'▼ '}
    <button class="btn sec hidden" id="syncBtn" onclick="syncAllG()"></button>
    <input id="jobQ" placeholder="🔍 ค้นหา โครงการ / ลูกค้า / รหัส" oninput="renderJobs()" style="flex:1;min-width:170px;width:auto">
   </div>
+  <div id="carBar"></div>
   <div class="fil" id="jobFil"></div>
   <div id="jobList"></div>
+ </section>
+
+ <!-- ดูแลรถ -->
+ <section id="vCar" class="hidden">
+  <div class="card" id="carSum"></div>
+  <div class="card">
+   <h3>📍 กรอกเลขไมล์ (ทุกสัปดาห์)</h3>
+   <div class="grid"><div><label>เลขไมล์ปัจจุบัน (กม.)</label><input id="cOdo" type="number" inputmode="numeric" min="0" placeholder="เช่น 45230"></div><div><label>วันที่</label><input id="cOdoD" type="date"></div></div>
+   <div class="row mt"><button class="btn" onclick="carAddOdo()">💾 บันทึกเลขไมล์</button></div>
+   <div class="clog mt" id="cOdoList"></div>
+  </div>
+  <div class="card">
+   <h3>🔧 บันทึกการเข้าศูนย์</h3>
+   <p class="muted" style="margin:0 0 6px">กรอกเลขไมล์ตอนเข้าศูนย์ครั้งล่าสุด ระบบจะนับรอบถัดไปจากเลขนี้</p>
+   <div class="grid"><div><label>วันที่เข้าศูนย์</label><input id="cSvcD" type="date"></div><div><label>เลขไมล์ตอนเข้าศูนย์ (กม.)</label><input id="cSvcKm" type="number" inputmode="numeric" min="0"></div>
+   <div><label>ค่าใช้จ่าย (บาท)</label><input id="cSvcCost" type="number" inputmode="numeric" min="0"></div><div><label>รายการที่ทำ</label><input id="cSvcNote" placeholder="เช่น เปลี่ยนน้ำมันเครื่อง + ไส้กรอง"></div></div>
+   <div class="row mt"><button class="btn green" onclick="carAddSvc()">✅ บันทึกการเข้าศูนย์</button></div>
+   <div class="clog mt" id="cSvcList"></div>
+  </div>
+  <div class="card">
+   <h3>⚙️ ตั้งค่า</h3>
+   <div class="grid">
+    <div><label>ชื่อรถ / ทะเบียน</label><input id="cName" placeholder="เช่น Vios กข 1234" onchange="carSaveCfg()"></div>
+    <div><label>เข้าศูนย์ทุก (กม.)</label><input id="cEvery" type="number" inputmode="numeric" min="1000" step="500" onchange="carSaveCfg()"></div>
+    <div><label>ล็อคคิวเข้าศูนย์ล่วงหน้า (วัน)</label><input id="cLead" type="number" inputmode="numeric" min="1" max="30" onchange="carSaveCfg()"></div>
+    <div><label>เวลาที่ล็อคไว้เข้าศูนย์</label><input id="cSlot" list="dlTimes" placeholder="เว้นว่าง = ทั้งวัน" onchange="carSaveCfg()"></div>
+    <div><label>เตือนกรอกเลขไมล์ทุก (วัน)</label><input id="cAsk" type="number" inputmode="numeric" min="1" max="31" onchange="carSaveCfg()"></div>
+   </div>
+   <label class="chk"><input type="checkbox" id="cAuto" onchange="carSaveCfg()"> 🔒 ล็อคคิวเข้าศูนย์ให้อัตโนมัติเมื่อใกล้ถึงกำหนด (ลูกค้าจะจองวันนั้นไม่ได้)</label>
+  </div>
  </section>
 
  <!-- เพิ่มงานใหม่ -->
@@ -1113,8 +1152,12 @@ const BASE_PHRASES=[['ผนังสีเลอะ สีด่าง ผิ�
 const BASE_TIMES=['08:00 - 10:00','10:00 - 12:00','12:00 - 14:00','13:00 - 15:00','14:00 - 16:00','16:00 - 18:00','18:00 - 20:00'];
 const BASE_WEATHER=['แจ่มใส','มีเมฆบางส่วน','มีเมฆมาก','มีเมฆมาก / ครึ้ม','ฝนตกปรอยๆ','ฝนตกหนัก'];
 const DEF_SET={company:'purehomecheck',phone:'',logo:'',showDate:false,showTime:false,showWeather:true,apiKey:'',clientId:'',appId:'',useTasks:false,useCal:false,holCal:false,autoFolder:false,autoBackup:false,autoPhotos:false,cloudSync:false,bookOn:false,bookUrl:'',bookDays:60,bookMax:0,bookKey:'',bookAdminKey:'',adminPin:'',adminEmail:'',lineId:'',slipHours:24,slipPrep:'กุญแจบ้าน หรือนัดเจ้าหน้าที่โครงการ\nเปิดน้ำ เปิดไฟ ให้พร้อมใช้งาน\nแบบบ้าน / ผังห้อง (ถ้ามี)\nผู้ประสานงานอยู่หน้างาน',rootFolderId:'',lastSource:'friend'};
-function fresh(){return{v:3,account:'',settings:{...DEF_SET},inspectors:[],phrases:BASE_PHRASES.map(([text,level])=>({id:uid(),text,level})),rooms:[...BASE_ROOMS],times:[...BASE_TIMES],weathers:[...BASE_WEATHER],holidays:[],jobs:[],repIndex:[],gTrash:[]}}
-function normalize(s){const f=fresh(),o={...f,...s};o.settings={...DEF_SET,...(s.settings||{})};o.account=s.account||'';['inspectors','phrases','rooms','times','weathers','holidays','jobs','repIndex','gTrash'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=f[k]});return o}
+// ข้อมูลรถ: cfg = ตั้งค่า, odo = เลขไมล์รายสัปดาห์, svc = ประวัติเข้าศูนย์
+const CAR_CFG={name:'',every:10000,lead:7,slot:'',ask:7,auto:true,lockId:'',lockFor:0};
+const carFresh=()=>({cfg:{...CAR_CFG},odo:[],svc:[]});
+const carNorm=c=>{c=c&&typeof c==='object'?c:{};return{cfg:{...CAR_CFG,...(c.cfg||{})},odo:Array.isArray(c.odo)?c.odo:[],svc:Array.isArray(c.svc)?c.svc:[]}};
+function fresh(){return{v:3,account:'',settings:{...DEF_SET},inspectors:[],phrases:BASE_PHRASES.map(([text,level])=>({id:uid(),text,level})),rooms:[...BASE_ROOMS],times:[...BASE_TIMES],weathers:[...BASE_WEATHER],holidays:[],jobs:[],repIndex:[],gTrash:[],car:carFresh()}}
+function normalize(s){const f=fresh(),o={...f,...s};o.settings={...DEF_SET,...(s.settings||{})};o.account=s.account||'';['inspectors','phrases','rooms','times','weathers','holidays','jobs','repIndex','gTrash'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=f[k]});o.car=carNorm(s.car);return o}
 let S=fresh();
 
 /* ===== IndexedDB ===== */
@@ -1167,7 +1210,7 @@ async function migrateOld(old){
 /* ===== Navigation ===== */
 const TABS=[['jobs','📋','ตารางงาน'],['cal','📅','ปฏิทิน'],['inc','💰','สรุปรายรับ'],['book','📘','สมุดตรวจบ้าน'],['set','⚙️','ตั้งค่า']];
 const MAIN=TABS.map(t=>t[0]);
-const SEC={jobs:'vJobs',add:'vAdd',lock:'vLock',cal:'vCal',inc:'vInc',book:'vBook',set:'vSet',rep:'vRep',prev:'vPrev'};
+const SEC={car:'vCar',jobs:'vJobs',add:'vAdd',lock:'vLock',cal:'vCal',inc:'vInc',book:'vBook',set:'vSet',rep:'vRep',prev:'vPrev'};
 let view='jobs',tab='jobs',dayOpen=null;
 const now0=new Date();let calY=now0.getFullYear(),calM=now0.getMonth(),incY=calY,incM=calM;
 function renderTabs(){$('tabs').innerHTML=TABS.map(([k,ic,l])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')"><i>${ic}</i><span>${l}</span></button>`).join('')}
@@ -1180,16 +1223,16 @@ function go(v){
  $('backBtn').classList.toggle('hidden',!sub);$('homeBtn').classList.toggle('hidden',!sub);$('tabs').classList.toggle('hidden',sub);
  document.title='Home Inspection – Defect Report';
  renderTabs();
- ({jobs:renderJobs,add:renderAdd,lock:renderLock,cal:renderCal,inc:renderInc,book:renderBook,set:renderSet,rep:renderRep,prev:renderPrev})[v]();
+ ({car:renderCar,jobs:renderJobs,add:renderAdd,lock:renderLock,cal:renderCal,inc:renderInc,book:renderBook,set:renderSet,rep:renderRep,prev:renderPrev})[v]();
  setHead();window.scrollTo(0,0);
 }
 function goBack(){view==='prev'?go('rep'):go(tab)}
 function setHead(){
- const H={jobs:['ตารางงาน',`${realJobs().filter(j=>!j.done).length} งานที่ยังไม่เสร็จ`],add:[addTarget?'ใส่รายละเอียดคิว':'เพิ่มงานใหม่',''],lock:['🔒 ล็อคคิว','กันวันเวลาไว้ก่อน ไม่ต้องใส่รายละเอียด'],cal:['ปฏิทินงาน',`เดือน ${calM+1}/${be(calY)}`],inc:['สรุปรายรับ',`เดือน ${incM+1}/${be(incY)}`],book:['สมุดตรวจบ้าน',S.account||`${S.repIndex.length} รายงาน`],set:['ตั้งค่า',S.account||''],rep:['แก้ไขรายงาน',curRep?repTitle(curRep):''],prev:['ตัวอย่างรายงาน','กด 📄 สร้างไฟล์ PDF เพื่อแชร์']}[view];
+ const H={jobs:['ตารางงาน',`${realJobs().filter(j=>!j.done).length} งานที่ยังไม่เสร็จ`],add:[addTarget?'ใส่รายละเอียดคิว':'เพิ่มงานใหม่',''],lock:['🔒 ล็อคคิว','กันวันเวลาไว้ก่อน ไม่ต้องใส่รายละเอียด'],cal:['ปฏิทินงาน',`เดือน ${calM+1}/${be(calY)}`],inc:['สรุปรายรับ',`เดือน ${incM+1}/${be(incY)}`],book:['สมุดตรวจบ้าน',S.account||`${S.repIndex.length} รายงาน`],set:['ตั้งค่า',S.account||''],rep:['แก้ไขรายงาน',curRep?repTitle(curRep):''],prev:['ตัวอย่างรายงาน','กด 📄 สร้างไฟล์ PDF เพื่อแชร์'],car:['🚗 ดูแลรถ',S.car.cfg.name||'เตือนเข้าศูนย์ตามเลขไมล์']}[view];
  $('hTitle').textContent=H[0];$('hSub').textContent=H[1];
  const ab=$('acctBtn');ab.classList.toggle('hidden',!['book','set'].includes(view));ab.textContent=S.account?'ออกจากระบบ':'เข้าสู่ระบบ Google';
 }
-function rerender(){({jobs:renderJobs,lock:renderLockList,cal:renderCal,inc:renderInc,book:renderBook}[view]||(()=>{}))();if(dayOpen)renderDay();setHead()}
+function rerender(){({car:renderCar,jobs:renderJobs,lock:renderLockList,cal:renderCal,inc:renderInc,book:renderBook}[view]||(()=>{}))();if(dayOpen)renderDay();setHead()}
 function fillDatalists(){$('dlTimes').innerHTML=S.times.map(t=>`<option value="${esc(t)}">`).join('');$('dlWeather').innerHTML=S.weathers.map(t=>`<option value="${esc(t)}">`).join('')}
 const inspOptions=()=>'<option value="">— ไม่ระบุ —</option>'+S.inspectors.map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join('');
 
@@ -1208,11 +1251,12 @@ function renderJobs(){
  let cur=null,h='';
  js.forEach(j=>{const d=j.date||'';if(d!==cur){cur=d;h+=`<div class="dgh">${d?dayLabel(d):'ยังไม่นัดวัน'}</div>`}h+=jobCard(j)});
  $('jobList').innerHTML=h||'<div class="card muted">ไม่มีงานในรายการนี้</div>';
+ renderCarBar();
 }
 function lockCard(j){
  return `<div class="jc lock ${j.source==='own'?'own':'friend'}">
- <div class="jc-h"><span class="lk">🔒 ล็อคคิว</span><b class="jc-t">${esc(j.timeSlot||'ทั้งวัน')}</b></div>
- <div class="jc-s">📅 ${thShort(j.date)} · กันวันเวลาไว้ ยังไม่มีรายละเอียด${j.byAdmin?' · <b style="color:#2563eb">👤 แอดมินล็อคให้</b>':''}${j.taskId?' · <span class="gs">☑️ อยู่ใน Tasks แล้ว</span>':''}</div>
+ <div class="jc-h"><span class="lk">${j.car?'🚗 เข้าศูนย์':'🔒 ล็อคคิว'}</span><b class="jc-t">${esc(j.timeSlot||'ทั้งวัน')}</b></div>
+ <div class="jc-s">📅 ${thShort(j.date)} · ${j.car?'ล็อคไว้นำรถเข้าศูนย์บริการ':'กันวันเวลาไว้ ยังไม่มีรายละเอียด'}${j.byAdmin?' · <b style="color:#2563eb">👤 แอดมินล็อคให้</b>':''}${j.taskId?' · <span class="gs">☑️ อยู่ใน Tasks แล้ว</span>':''}</div>
  <div class="acts">
   <button onclick="fillLock('${j.id}')">📋 แปะข้อความ LINE</button>
   <button onclick="openJobModal('${j.id}',{locked:false})">✏️ กรอกรายละเอียด</button>
@@ -1725,13 +1769,14 @@ function mergeMeta(b,l,r){
  o.settings=merge3(b.settings,l.settings,r.settings)||{};
  for(const k of ['jobs','holidays','inspectors','phrases','repIndex'])o[k]=mergeList(b[k],l[k],r[k],x=>x.id);
  o.gTrash=mergeList(b.gTrash,l.gTrash,r.gTrash,x=>x.t+':'+x.id);
+ {const B=carNorm(b.car),L=carNorm(l.car),R=carNorm(r.car);o.car={cfg:merge3(B.cfg,L.cfg,R.cfg)||{},odo:mergeList(B.odo,L.odo,R.odo,x=>x.id),svc:mergeList(B.svc,L.svc,R.svc,x=>x.id)}}
  for(const k of ['rooms','times','weathers'])o[k]=mergeList(b[k],l[k],r[k]);
  const pick=new Map();[...(l.repIndex||[]),...(r.repIndex||[])].forEach(x=>{const p=pick.get(x.id);if(!p||(x.updated||0)>(p.updated||0))pick.set(x.id,x)});
  o.repIndex=o.repIndex.map(x=>pick.get(x.id)||x);
  return normalize(o);
 }
 const strip=m=>({...m,account:''});
-const isFresh=m=>!m.jobs.length&&!m.repIndex.length&&!m.holidays.length&&!m.inspectors.length;
+const isFresh=m=>!(m.car&&(m.car.odo.length||m.car.svc.length))&&!m.jobs.length&&!m.repIndex.length&&!m.holidays.length&&!m.inspectors.length;
 function dedupePhrases(m){const s=new Set();m.phrases=m.phrases.filter(p=>!s.has(p.text)&&s.add(p.text));return m}
 async function upApp(name,data,id){
  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
@@ -1843,7 +1888,7 @@ const tmin=t=>{const m=String(t||'').match(/(\d{1,2})[:.](\d{2})/);return m?+m[1
 function bookBusy(){
  const t=todayStr(),out=[];
  for(const j of S.jobs){if(!j.date||j.date<t)continue;const s=tmin(startTime(j.timeSlot)),e=tmin(endTime(j.timeSlot));
-  const lab=j.lockOnly&&!j.project?'🔒 ล็อคคิว':`${j.code?j.code+' ':''}${j.project||''} ${j.house||''}`.trim()+(j.locked?' 🔒':'')+(j.done?' ✓':'');
+  const lab=j.car?'🚗 เข้าศูนย์รถ':j.lockOnly&&!j.project?'🔒 ล็อคคิว':`${j.code?j.code+' ':''}${j.project||''} ${j.house||''}`.trim()+(j.locked?' 🔒':'')+(j.done?' ✓':'');
   if(s==null){out.push(j.lockOnly?{d:j.date,all:1,t:lab,id:j.id}:{d:j.date,n:1,t:lab,id:j.id});continue}
   out.push({d:j.date,s,e:e>s?e:s+Math.round((+j.duration||2)*60),t:lab,id:j.id})}
  for(const h of S.holidays)if(h.date>=t)out.push({d:h.date,all:1,hol:1,t:'🔴 '+h.name});
@@ -1857,7 +1902,7 @@ function bookJobs(){
  let map=null;try{map=JSON.parse(localStorage.getItem('bkSig')||'null')}catch{}
  const first=!map;map=map||{};const d=new Date();d.setDate(d.getDate()-45);const lim=ymd(d),now=Date.now(),jobs=[],seen=new Set(),ids=new Set(S.jobs.map(j=>j.id));
  for(const j of S.jobs){if(!j.date||j.date<lim)continue;
-  const o={id:j.id,code:j.code||'',d:j.date,slot:j.timeSlot||'',dur:+j.duration||2,project:j.project||'',house:j.house||'',ht:j.houseType||'',name:j.customer||'',phone:j.custPhone||'',round:+j.round||1,fee:+j.fee||0,lo:!!j.lockOnly,done:!!j.done,sent:!!j.sent,paid:!!j.paid,bk:j.bookId?1:0,adm:j.byAdmin?1:0};
+  const o={id:j.id,code:j.code||'',d:j.date,slot:j.timeSlot||'',dur:+j.duration||2,project:j.car?'🚗 เข้าศูนย์รถ':j.project||'',house:j.house||'',ht:j.houseType||'',name:j.customer||'',phone:j.custPhone||'',round:+j.round||1,fee:+j.fee||0,lo:!!j.lockOnly,done:!!j.done,sent:!!j.sent,paid:!!j.paid,bk:j.bookId?1:0,adm:j.byAdmin?1:0};
   const sig=JSON.stringify(o),p=map[j.id];o.mt=p&&p[0]===sig?p[1]:(first?0:now);map[j.id]=[sig,o.mt];seen.add(j.id);jobs.push(o)}
  const tomb=[];
  for(const id in map){if(seen.has(id))continue;if(ids.has(id)){delete map[id];continue}if(map[id][0]!==null)map[id]=[null,now];if(now-map[id][1]>60*864e5){delete map[id];continue}tomb.push({id,mt:map[id][1]})}
@@ -2692,6 +2737,103 @@ async function onBackOnline(){
  try{if(S.gTrash.length)await flushTrash();if(gOn())for(const j of S.jobs.filter(needSync)){try{await runG(j)}catch(e){console.warn(e)}}}catch(e){console.warn(e)}
  if(S.settings.cloudSync)syncNow(true);else rerender();
 }
+/* ===== 🚗 ดูแลรถ: เตือนเข้าศูนย์ตามเลขไมล์ + ล็อคคิวเข้าศูนย์อัตโนมัติ ===== */
+const kmFmt=n=>Math.round(+n||0).toLocaleString('en-US');
+const dayDiff=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);
+const addDays=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return ymd(x)};
+function carStat(){
+ const C=S.car,cfg=C.cfg,t=todayStr();
+ const svc=[...C.svc].sort((a,b)=>b.km-a.km||b.d.localeCompare(a.d))[0]||null;
+ const reads=[...C.odo,...C.svc].filter(x=>x.d&&+x.km>0).map(x=>({d:x.d,km:+x.km})).sort((a,b)=>a.d.localeCompare(b.d)||a.km-b.km);
+ const last=reads.at(-1)||null;
+ // ระยะทางเฉลี่ยต่อวัน: ใช้ข้อมูล 90 วันล่าสุด (อย่างน้อยห่างกัน 5 วัน) ถ้าไม่พอใช้ตั้งแต่เข้าศูนย์ครั้งล่าสุด
+ let avg=null;
+ if(last){const recent=reads.filter(x=>dayDiff(x.d,last.d)<=90),f=recent[0]||reads[0],span=dayDiff(f.d,last.d);if(span>=5&&last.km>f.km)avg=(last.km-f.km)/span;
+  else if(reads.length>1){const g=reads[0],sp=dayDiff(g.d,last.d);if(sp>=5&&last.km>g.km)avg=(last.km-g.km)/sp}}
+ const est=last?last.km+(avg?avg*Math.max(0,dayDiff(last.d,t)):0):null;
+ const every=Math.max(1000,+cfg.every||10000),dueKm=svc?svc.km+every:null,left=dueKm!=null&&est!=null?dueKm-est:null;
+ const daysLeft=left!=null&&avg?Math.floor(left/avg):null,dueDate=daysLeft!=null?addDays(t,Math.max(0,daysLeft)):null;
+ const pct=svc&&left!=null?Math.min(100,Math.max(0,(1-left/every)*100)):0;
+ const lead=Math.max(1,+cfg.lead||7),level=left==null?'':left<=0?'due':(daysLeft!=null&&daysLeft<=lead+7)||left<=every*0.1?'near':'ok';
+ const askDays=Math.max(1,+cfg.ask||7),askDue=!last||dayDiff(last.d,t)>=askDays;
+ const lock=cfg.lockId&&getJob(cfg.lockId);
+ return{svc,last,avg,est,every,dueKm,left,daysLeft,dueDate,pct,lead,level,askDue,lock:lock&&!lock.done?lock:null,lastDate:last?.d||''};
+}
+function renderCarBar(){
+ const el=$('carBar');if(!el)return;const st=carStat(),cfg=S.car.cfg;
+ if(!st.svc&&!S.car.odo.length){el.innerHTML=`<div class="carbar" onclick="go('car')"><b>🚗 ดูแลรถ</b><div class="cb-s">กรอกเลขไมล์ที่เข้าศูนย์ครั้งล่าสุด แล้วแอปจะเตือนและล็อคคิวเข้าศูนย์ให้อัตโนมัติ ›</div></div>`;return}
+ let line;
+ if(!st.svc)line='ยังไม่มีเลขไมล์ที่เข้าศูนย์ล่าสุด — กดเพื่อกรอก';
+ else if(st.left==null)line=`รอบถัดไปที่ ${kmFmt(st.dueKm)} กม.`;
+ else if(st.left<=0)line=`⚠️ เลยกำหนดเข้าศูนย์มาแล้ว ~${kmFmt(-st.left)} กม.`;
+ else line=`🔧 อีก ~${kmFmt(st.left)} กม. ถึงรอบเข้าศูนย์${st.dueDate?` · คาดว่า ${thShort(st.dueDate)}`:''}`;
+ if(st.lock)line+=` · 🔒 ล็อคคิวเข้าศูนย์ ${thShort(st.lock.date)} แล้ว`;
+ el.innerHTML=`<div class="carbar ${st.level}" onclick="if(!event.target.closest('.cb-in'))go('car')"><b>🚗 ${esc(cfg.name||'ดูแลรถ')}</b><div class="cb-s">${line}</div>${st.askDue?`<div class="cb-in"><input id="cbOdo" type="number" inputmode="numeric" placeholder="กรอกเลขไมล์ประจำสัปดาห์" onkeydown="if(event.key==='Enter')carQuickOdo()"><button class="btn sm" onclick="carQuickOdo()">บันทึก</button></div>`:''}</div>`;
+}
+function carQuickOdo(){const v=+$('cbOdo').value;if(!v)return toast('กรอกเลขไมล์ก่อน');if(carPutOdo(v,todayStr()))toast('บันทึกเลขไมล์แล้ว ✅')}
+function carPutOdo(km,d){
+ const st=carStat();km=Math.round(+km);if(!(km>0))return toast('เลขไมล์ไม่ถูกต้อง'),false;
+ if(st.last&&km<st.last.km&&d>=st.last.d&&!confirm(`เลขไมล์ ${kmFmt(km)} น้อยกว่าครั้งก่อน (${kmFmt(st.last.km)})\nบันทึกต่อไหม?`))return false;
+ S.car.odo=S.car.odo.filter(x=>x.d!==d);S.car.odo.push({id:uid(),d,km});S.car.odo.sort((a,b)=>a.d.localeCompare(b.d));
+ saveMeta();carCheck();rerender();if(view==='car')renderCar();return true;
+}
+function carAddOdo(){const d=$('cOdoD').value||todayStr();if(carPutOdo($('cOdo').value,d)){$('cOdo').value='';toast('บันทึกเลขไมล์แล้ว ✅')}}
+function carDelOdo(id){if(!confirm('ลบเลขไมล์นี้?'))return;S.car.odo=S.car.odo.filter(x=>x.id!==id);saveMeta();renderCar()}
+function carAddSvc(){
+ const d=$('cSvcD').value||todayStr(),km=Math.round(+$('cSvcKm').value);if(!(km>0))return toast('กรอกเลขไมล์ตอนเข้าศูนย์');
+ const cfg=S.car.cfg;S.car.svc.push({id:uid(),d,km,cost:+$('cSvcCost').value||0,note:$('cSvcNote').value.trim()});
+ const lj=cfg.lockId&&getJob(cfg.lockId);if(lj&&!lj.done){lj.done=true;lj.date=lj.date||d;autoG(lj)}
+ cfg.lockId='';cfg.lockFor=0;['cSvcKm','cSvcCost','cSvcNote'].forEach(x=>$(x).value='');
+ saveMeta();renderCar();toast(`บันทึกการเข้าศูนย์แล้ว ✅ รอบถัดไป ${kmFmt(km+(+cfg.every||10000))} กม.`,4500);
+}
+function carDelSvc(id){if(!confirm('ลบประวัติเข้าศูนย์นี้?'))return;S.car.svc=S.car.svc.filter(x=>x.id!==id);saveMeta();renderCar()}
+function carSaveCfg(){const c=S.car.cfg;c.name=$('cName').value.trim();c.every=Math.max(1000,+$('cEvery').value||10000);c.lead=Math.min(30,Math.max(1,+$('cLead').value||7));c.slot=$('cSlot').value.trim();c.ask=Math.min(31,Math.max(1,+$('cAsk').value||7));c.auto=$('cAuto').checked;saveMeta();carCheck();renderCar();setHead()}
+// หาวันว่างสำหรับเข้าศูนย์: ไม่มีงาน/คิว/วันหยุด — ไล่จากวันคาดการณ์ย้อนกลับมา แล้วค่อยหาไปข้างหน้า
+function carFreeDay(target){
+ const t=todayStr(),tm=addDays(t,1),busy=d=>S.jobs.some(j=>j.date===d&&!j.done)||S.holidays.some(h=>h.date===d);
+ let d=target<tm?tm:target;
+ for(let x=d;x>=tm;x=addDays(x,-1))if(!busy(x))return x;
+ for(let i=1;i<=21;i++){const x=addDays(d,i);if(!busy(x))return x}
+ return d;
+}
+function carLock(st,manual){
+ const cfg=S.car.cfg,date=carFreeDay(st.dueDate||addDays(todayStr(),cfg.lead));
+ const j={...jobBase(),lockOnly:true,locked:true,car:true,source:'own',date,timeSlot:cfg.slot||'',notes:`🚗 นำรถ${cfg.name?' '+cfg.name+' ':''}เข้าศูนย์บริการ (ครบรอบ ${kmFmt(st.dueKm)} กม.)`};
+ S.jobs.push(j);cfg.lockId=j.id;cfg.lockFor=st.dueKm||0;autoG(j);saveMeta();rerender();
+ const msg=`ล็อคคิว ${thShort(date)} ${cfg.slot||'ทั้งวัน'} ไว้เข้าศูนย์แล้ว — ลูกค้าจะจองวันนี้ไม่ได้`;
+ if(!manual)notify('🚗 ถึงเวลานำรถเข้าศูนย์',msg);toast('🚗 '+msg,7000);
+ return j;
+}
+function carLockNow(){const st=carStat();if(!st.svc)return toast('กรอกเลขไมล์ที่เข้าศูนย์ล่าสุดก่อน');if(st.lock)return toast('มีคิวเข้าศูนย์อยู่แล้ว');carLock(st,true);renderCar()}
+function carCheck(){
+ if(!S||!S.car)return;const st=carStat(),cfg=S.car.cfg;
+ // ใกล้ถึงกำหนด (เหลือไม่เกินจำนวนวันที่ตั้งไว้) → ล็อคคิวเข้าศูนย์ล่วงหน้า (ครั้งเดียวต่อรอบ)
+ if(cfg.auto&&st.svc&&!st.lock&&cfg.lockFor!==st.dueKm&&((st.daysLeft!=null&&st.daysLeft<=st.lead)||(st.left!=null&&st.left<=0)))carLock(st);
+ // เตือนกรอกเลขไมล์ประจำสัปดาห์ (แจ้งเตือนวันละครั้ง)
+ if(st.askDue&&(st.svc||S.car.odo.length)){let k='';try{k=localStorage.getItem('carAsk')||''}catch{}if(k!==todayStr()){try{localStorage.setItem('carAsk',todayStr())}catch{}notify('🚗 กรอกเลขไมล์ประจำสัปดาห์','เปิดแอปแล้วกรอกเลขไมล์ที่หน้าตารางงาน เพื่อคำนวณรอบเข้าศูนย์')}}
+ if(view==='jobs')renderCarBar();
+}
+function renderCar(){
+ const st=carStat(),cfg=S.car.cfg,t=todayStr();
+ let h=`<h3 style="margin-top:0">🚗 ${esc(cfg.name||'รถของฉัน')}</h3>`;
+ if(!st.svc)h+=`<p class="muted">เริ่มต้น: กรอก <b>วันที่และเลขไมล์ตอนเข้าศูนย์ครั้งล่าสุด</b> ในหัวข้อ 🔧 ด้านล่าง แล้วกรอกเลขไมล์ปัจจุบันทุกสัปดาห์</p>`;
+ else{
+  h+=`<div class="row" style="justify-content:space-between"><span class="muted">เข้าศูนย์ล่าสุด ${thShort(st.svc.d)} · ${kmFmt(st.svc.km)} กม.</span><span class="muted">รอบถัดไป <b style="color:var(--ink)">${kmFmt(st.dueKm)} กม.</b></span></div>
+  <div class="cgauge ${st.level}"><i style="width:${st.pct.toFixed(1)}%"></i></div>
+  <div class="cstat"><div><b>${st.left==null?'-':st.left<=0?'เลย '+kmFmt(-st.left):kmFmt(st.left)}</b><span>กม. ${st.left!=null&&st.left<=0?'(เกินกำหนด)':'ที่เหลือ'}</span></div><div><b>${st.dueDate?new Date(st.dueDate+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short'}):'-'}</b><span>คาดว่าถึงกำหนด</span></div><div><b>${st.avg?kmFmt(st.avg):'-'}</b><span>กม./วัน (เฉลี่ย)</span></div></div>`;
+  if(!st.avg)h+=`<p class="muted" style="margin:10px 0 0">ℹ️ กรอกเลขไมล์อีกครั้งในสัปดาห์หน้า เพื่อให้แอปคำนวณระยะเฉลี่ยและวันที่คาดว่าถึงกำหนด</p>`;
+  h+=st.lock?`<div class="carbar near" style="margin:12px 0 0;cursor:default"><b>🔒 ล็อคคิวเข้าศูนย์แล้ว</b><div class="cb-s">${thShort(st.lock.date)} · ${esc(st.lock.timeSlot||'ทั้งวัน')} — ลูกค้าจองวันนี้ไม่ได้</div><div class="row mt"><button class="btn sm sec" onclick="openMove('${st.lock.id}')">⏩ เปลี่ยนวัน</button><button class="btn sm sec" onclick="cancelLock('${st.lock.id}')">✕ ยกเลิกคิว</button></div></div>`
+   :`<div class="row mt"><button class="btn sec" onclick="carLockNow()">🔒 ล็อคคิวเข้าศูนย์ตอนนี้</button><span class="muted">${cfg.auto?`หรือรอให้แอปล็อคให้เองเมื่อเหลือ ≤ ${st.lead} วัน`:''}</span></div>`;
+ }
+ $('carSum').innerHTML=h;
+ const c=cfg;$('cName').value=c.name||'';$('cEvery').value=c.every;$('cLead').value=c.lead;$('cSlot').value=c.slot||'';$('cAsk').value=c.ask;$('cAuto').checked=!!c.auto;
+ if(!$('cOdoD').value)$('cOdoD').value=t;if(!$('cSvcD').value)$('cSvcD').value=t;fillDatalists();
+ const od=[...S.car.odo].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,10);
+ $('cOdoList').innerHTML=od.length?od.map((x,i)=>{const p=od[i+1],dd=p?x.km-p.km:null;return `<div><span>${thShort(x.d)}</span><span><b>${kmFmt(x.km)}</b> กม.${dd!=null?` <small class="muted">(+${kmFmt(dd)})</small>`:''} <button onclick="carDelOdo('${x.id}')">✕</button></span></div>`}).join(''):'<span class="muted">ยังไม่มีข้อมูล</span>';
+ const sv=[...S.car.svc].sort((a,b)=>b.d.localeCompare(a.d));
+ $('cSvcList').innerHTML=sv.length?sv.map(x=>`<div><span>${thShort(x.d)}<br><small class="muted">${esc(x.note||'')}</small></span><span style="text-align:right"><b>${kmFmt(x.km)}</b> กม.${x.cost?`<br><small class="muted">฿${money(x.cost)}</small>`:''} <button onclick="carDelSvc('${x.id}')">✕</button></span></div>`).join(''):'<span class="muted">ยังไม่มีประวัติ</span>';
+}
+
 /* ===== Init ===== */
 (async()=>{
  try{await DB.open()}catch(e){return toast('⚠️ เปิดฐานข้อมูลในเบราว์เซอร์ไม่ได้',8000)}
@@ -2732,6 +2874,7 @@ async function onBackOnline(){
  setInterval(()=>{if(document.visibilityState==='visible')bookPoll(true)},60000);
  setTimeout(()=>bookPoll(true),1500);
  go('jobs');setSyncUI();
+ setTimeout(carCheck,2500);setInterval(()=>{if(document.visibilityState==='visible')carCheck()},3600e3);
  if(canAuto())syncNow(true);
 })();
 </script>
