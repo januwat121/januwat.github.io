@@ -456,7 +456,8 @@ details.card[open] summary::before{content:'▼ '}
   <div class="card">
    <h3>🔧 บันทึกการเข้าศูนย์</h3>
    <p class="muted" style="margin:0 0 6px">กรอกเลขไมล์ตอนเข้าศูนย์ครั้งล่าสุด ระบบจะนับรอบถัดไปจากเลขนี้</p>
-   <div class="grid"><div><label>วันที่เข้าศูนย์</label><input id="cSvcD" type="date"></div><div><label>เลขไมล์ตอนเข้าศูนย์ (กม.)</label><input id="cSvcKm" type="number" inputmode="numeric" min="0"></div>
+   <div class="grid"><div><label>วันที่เข้าศูนย์</label><input id="cSvcD" type="date"></div><div><label>เลขไมล์ตอนเข้าศูนย์ (กม.)</label><input id="cSvcKm" type="number" inputmode="numeric" min="0" oninput="carNextHint()"></div>
+   <div><label>เลขไมล์เข้าศูนย์ครั้งต่อไป (กม.)</label><input id="cSvcNext" type="number" inputmode="numeric" min="0" placeholder="ดูจากสติกเกอร์ศูนย์"></div>
    <div><label>ค่าใช้จ่าย (บาท)</label><input id="cSvcCost" type="number" inputmode="numeric" min="0"></div><div><label>รายการที่ทำ</label><input id="cSvcNote" placeholder="เช่น เปลี่ยนน้ำมันเครื่อง + ไส้กรอง"></div></div>
    <div class="row mt"><button class="btn green" onclick="carAddSvc()">✅ บันทึกการเข้าศูนย์</button></div>
    <div class="clog mt" id="cSvcList"></div>
@@ -2751,10 +2752,10 @@ function carStat(){
  if(last){const recent=reads.filter(x=>dayDiff(x.d,last.d)<=90),f=recent[0]||reads[0],span=dayDiff(f.d,last.d);if(span>=5&&last.km>f.km)avg=(last.km-f.km)/span;
   else if(reads.length>1){const g=reads[0],sp=dayDiff(g.d,last.d);if(sp>=5&&last.km>g.km)avg=(last.km-g.km)/sp}}
  const est=last?last.km+(avg?avg*Math.max(0,dayDiff(last.d,t)):0):null;
- const every=Math.max(1000,+cfg.every||10000),dueKm=svc?svc.km+every:null,left=dueKm!=null&&est!=null?dueKm-est:null;
+ const every=Math.max(1000,+cfg.every||10000),dueKm=svc?(+svc.nextKm>svc.km?+svc.nextKm:svc.km+every):null,left=dueKm!=null&&est!=null?dueKm-est:null;
  const daysLeft=left!=null&&avg?Math.floor(left/avg):null,dueDate=daysLeft!=null?addDays(t,Math.max(0,daysLeft)):null;
- const pct=svc&&left!=null?Math.min(100,Math.max(0,(1-left/every)*100)):0;
- const lead=Math.max(1,+cfg.lead||7),level=left==null?'':left<=0?'due':(daysLeft!=null&&daysLeft<=lead+7)||left<=every*0.1?'near':'ok';
+ const span=svc?Math.max(1,dueKm-svc.km):every,pct=svc&&left!=null?Math.min(100,Math.max(0,(1-left/span)*100)):0;
+ const lead=Math.max(1,+cfg.lead||7),level=left==null?'':left<=0?'due':(daysLeft!=null&&daysLeft<=lead+7)||left<=span*0.1?'near':'ok';
  const askDays=Math.max(1,+cfg.ask||7),askDue=!last||dayDiff(last.d,t)>=askDays;
  const lock=cfg.lockId&&getJob(cfg.lockId);
  return{svc,last,avg,est,every,dueKm,left,daysLeft,dueDate,pct,lead,level,askDue,lock:lock&&!lock.done?lock:null,lastDate:last?.d||''};
@@ -2781,11 +2782,14 @@ function carAddOdo(){const d=$('cOdoD').value||todayStr();if(carPutOdo($('cOdo')
 function carDelOdo(id){if(!confirm('ลบเลขไมล์นี้?'))return;S.car.odo=S.car.odo.filter(x=>x.id!==id);saveMeta();renderCar()}
 function carAddSvc(){
  const d=$('cSvcD').value||todayStr(),km=Math.round(+$('cSvcKm').value);if(!(km>0))return toast('กรอกเลขไมล์ตอนเข้าศูนย์');
- const cfg=S.car.cfg;S.car.svc.push({id:uid(),d,km,cost:+$('cSvcCost').value||0,note:$('cSvcNote').value.trim()});
+ const cfg=S.car.cfg,nx=Math.round(+$('cSvcNext').value)||0;if(nx&&nx<=km)return toast('เลขไมล์ครั้งต่อไปต้องมากกว่าเลขไมล์ตอนเข้าศูนย์');
+ S.car.svc.push({id:uid(),d,km,nextKm:nx||km+(+cfg.every||10000),cost:+$('cSvcCost').value||0,note:$('cSvcNote').value.trim()});
  const lj=cfg.lockId&&getJob(cfg.lockId);if(lj&&!lj.done){lj.done=true;lj.date=lj.date||d;autoG(lj)}
- cfg.lockId='';cfg.lockFor=0;['cSvcKm','cSvcCost','cSvcNote'].forEach(x=>$(x).value='');
- saveMeta();renderCar();toast(`บันทึกการเข้าศูนย์แล้ว ✅ รอบถัดไป ${kmFmt(km+(+cfg.every||10000))} กม.`,4500);
+ cfg.lockId='';cfg.lockFor=0;['cSvcKm','cSvcNext','cSvcCost','cSvcNote'].forEach(x=>$(x).value='');
+ saveMeta();renderCar();toast(`บันทึกการเข้าศูนย์แล้ว ✅ รอบถัดไป ${kmFmt(S.car.svc.at(-1).nextKm)} กม.`,4500);
 }
+function carNextHint(){const km=+$('cSvcKm').value;$('cSvcNext').placeholder=km>0?`ว่าง = ${kmFmt(km+(+S.car.cfg.every||10000))} (ทุก ${kmFmt(S.car.cfg.every)} กม.)`:'ดูจากสติกเกอร์ศูนย์'}
+function carEditNext(){const st=carStat();if(!st.svc)return;const v=prompt(`เลขไมล์ที่ต้องเข้าศูนย์ครั้งต่อไป (กม.)\nเข้าศูนย์ล่าสุด ${kmFmt(st.svc.km)} กม.`,st.dueKm);if(v===null)return;const n=Math.round(+String(v).replace(/,/g,''));if(!(n>st.svc.km))return toast('ต้องมากกว่าเลขไมล์ที่เข้าศูนย์ล่าสุด');st.svc.nextKm=n;S.car.cfg.lockFor=0;saveMeta();carCheck();renderCar();toast(`ตั้งรอบถัดไปเป็น ${kmFmt(n)} กม. แล้ว ✅`)}
 function carDelSvc(id){if(!confirm('ลบประวัติเข้าศูนย์นี้?'))return;S.car.svc=S.car.svc.filter(x=>x.id!==id);saveMeta();renderCar()}
 function carSaveCfg(){const c=S.car.cfg;c.name=$('cName').value.trim();c.every=Math.max(1000,+$('cEvery').value||10000);c.lead=Math.min(30,Math.max(1,+$('cLead').value||7));c.slot=$('cSlot').value.trim();c.ask=Math.min(31,Math.max(1,+$('cAsk').value||7));c.auto=$('cAuto').checked;saveMeta();carCheck();renderCar();setHead()}
 // หาวันว่างสำหรับเข้าศูนย์: ไม่มีงาน/คิว/วันหยุด — ไล่จากวันคาดการณ์ย้อนกลับมา แล้วค่อยหาไปข้างหน้า
@@ -2818,7 +2822,7 @@ function renderCar(){
  let h=`<h3 style="margin-top:0">🚗 ${esc(cfg.name||'รถของฉัน')}</h3>`;
  if(!st.svc)h+=`<p class="muted">เริ่มต้น: กรอก <b>วันที่และเลขไมล์ตอนเข้าศูนย์ครั้งล่าสุด</b> ในหัวข้อ 🔧 ด้านล่าง แล้วกรอกเลขไมล์ปัจจุบันทุกสัปดาห์</p>`;
  else{
-  h+=`<div class="row" style="justify-content:space-between"><span class="muted">เข้าศูนย์ล่าสุด ${thShort(st.svc.d)} · ${kmFmt(st.svc.km)} กม.</span><span class="muted">รอบถัดไป <b style="color:var(--ink)">${kmFmt(st.dueKm)} กม.</b></span></div>
+  h+=`<div class="row" style="justify-content:space-between"><span class="muted">เข้าศูนย์ล่าสุด ${thShort(st.svc.d)} · ${kmFmt(st.svc.km)} กม.</span><span class="muted">รอบถัดไป <b style="color:var(--ink)">${kmFmt(st.dueKm)} กม.</b> <button class="btn sm sec" style="padding:3px 8px" onclick="carEditNext()">✏️ แก้</button></span></div>
   <div class="cgauge ${st.level}"><i style="width:${st.pct.toFixed(1)}%"></i></div>
   <div class="cstat"><div><b>${st.left==null?'-':st.left<=0?'เลย '+kmFmt(-st.left):kmFmt(st.left)}</b><span>กม. ${st.left!=null&&st.left<=0?'(เกินกำหนด)':'ที่เหลือ'}</span></div><div><b>${st.dueDate?new Date(st.dueDate+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short'}):'-'}</b><span>คาดว่าถึงกำหนด</span></div><div><b>${st.avg?kmFmt(st.avg):'-'}</b><span>กม./วัน (เฉลี่ย)</span></div></div>`;
   if(!st.avg)h+=`<p class="muted" style="margin:10px 0 0">ℹ️ กรอกเลขไมล์อีกครั้งในสัปดาห์หน้า เพื่อให้แอปคำนวณระยะเฉลี่ยและวันที่คาดว่าถึงกำหนด</p>`;
@@ -2831,7 +2835,7 @@ function renderCar(){
  const od=[...S.car.odo].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,10);
  $('cOdoList').innerHTML=od.length?od.map((x,i)=>{const p=od[i+1],dd=p?x.km-p.km:null;return `<div><span>${thShort(x.d)}</span><span><b>${kmFmt(x.km)}</b> กม.${dd!=null?` <small class="muted">(+${kmFmt(dd)})</small>`:''} <button onclick="carDelOdo('${x.id}')">✕</button></span></div>`}).join(''):'<span class="muted">ยังไม่มีข้อมูล</span>';
  const sv=[...S.car.svc].sort((a,b)=>b.d.localeCompare(a.d));
- $('cSvcList').innerHTML=sv.length?sv.map(x=>`<div><span>${thShort(x.d)}<br><small class="muted">${esc(x.note||'')}</small></span><span style="text-align:right"><b>${kmFmt(x.km)}</b> กม.${x.cost?`<br><small class="muted">฿${money(x.cost)}</small>`:''} <button onclick="carDelSvc('${x.id}')">✕</button></span></div>`).join(''):'<span class="muted">ยังไม่มีประวัติ</span>';
+ $('cSvcList').innerHTML=sv.length?sv.map(x=>`<div><span>${thShort(x.d)}<br><small class="muted">${esc(x.note||'')}</small></span><span style="text-align:right"><b>${kmFmt(x.km)}</b> กม.${x.nextKm?`<br><small class="muted">ครั้งต่อไป ${kmFmt(x.nextKm)}</small>`:''}${x.cost?`<br><small class="muted">฿${money(x.cost)}</small>`:''} <button onclick="carDelSvc('${x.id}')">✕</button></span></div>`).join(''):'<span class="muted">ยังไม่มีประวัติ</span>';
 }
 
 /* ===== Init ===== */
