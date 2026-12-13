@@ -2,7 +2,7 @@
 // - หน้าแอป (HTML): ดึงจากเน็ตก่อน (ได้เวอร์ชันล่าสุดเสมอ) ถ้าไม่มีเน็ต/เน็ตช้าเกิน 4 วินาที ใช้ฉบับที่เก็บไว้ในเครื่อง
 // - ฟอนต์ ไอคอน และไลบรารี: ใช้ฉบับในเครื่องทันที แล้วอัปเดตเบื้องหลัง
 // - การเรียก Google API / Apps Script: ไม่แตะ (ต้องใช้เน็ตจริง แอปจะเก็บคิวไว้ส่งให้ทีหลัง)
-const V='defect-v2';
+const V='defect-v3';
 const CORE=['./','index.html','booking.html','manifest.webmanifest','icon-32.png','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png','book-180.png','book-192.png'];
 const FONT_CSS=['https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Sarabun:wght@400;600;700;800&display=swap','https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Sarabun:wght@400;600;700&display=swap'];
 const LIBS=['https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js','https://apis.google.com/js/api.js','https://accounts.google.com/gsi/client'];
@@ -31,7 +31,8 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 
 async function networkFirst(req){
   const c=await caches.open(V);
-  const net=fetch(req).then(async r=>{if(r.ok)await put(c,req,r.clone());return r});
+  // cache:'no-store' = ข้ามแคชของเบราว์เซอร์ (GitHub Pages เก็บแคช 10 นาที) → อัปโหลดไฟล์ใหม่แล้วเห็นทันที
+  const net=fetch(req.url,{cache:'no-store',credentials:'same-origin'}).then(async r=>{if(r.ok)await put(c,req,r.clone());return r});
   const timeout=new Promise(res=>setTimeout(()=>res(null),4000));
   try{const r=await Promise.race([net,timeout]);if(r)return r}catch(e){}
   const hit=await c.match(req,{ignoreSearch:true})||(/booking\.html/.test(req.url)?null:await c.match('index.html')||await c.match('./'));

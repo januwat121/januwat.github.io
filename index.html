@@ -669,6 +669,7 @@ details.card[open] summary::before{content:'▼ '}
     <button class="btn sec" onclick="shrinkAllPhotos()">🧹 ลดขนาดรูปทุกรายงานที่สำรองแล้ว</button>
    </div>
    <p class="muted" id="storeStat" style="margin-bottom:0"></p>
+   <div class="row mt"><span class="muted">เวอร์ชันแอป: <b id="appVer"></b></span><button class="btn sm sec" onclick="hardReload()">🔄 โหลดเวอร์ชันล่าสุด</button></div>
    <div>
    </div>
   </div>
@@ -2723,7 +2724,7 @@ let tmpLogo='';
 function renderLogo(){$('sLogoPrev').innerHTML=tmpLogo?`<img src="${tmpLogo}" alt="">`:'<small>ไม่มีโลโก้</small>'}
 async function pickLogo(inp){const f=inp.files[0];inp.value='';if(!f)return;try{tmpLogo=await resizeBlob(f,f.name,400);renderLogo()}catch(e){toast('⚠️ '+e.message)}}
 const SF={sAdminPin:'adminPin',sAdminEmail:'adminEmail',sBookUrl:'bookUrl',sBookDays:'bookDays',sBookMax:'bookMax',sCompany:'company',sPhone:'phone',sLineId:'lineId',sSlipHours:'slipHours',sSlipPrep:'slipPrep',sRemTpl:'remTpl',sApiKey:'apiKey',sClientId:'clientId',sAppId:'appId'},SC={sUseTasks:'useTasks',sUseCal:'useCal',sHolCal:'holCal',sAutoFolder:'autoFolder',sAutoBackup:'autoBackup',sCloudSync:'cloudSync',sAutoPhotos:'autoPhotos',sBookOn:'bookOn'};
-function renderSet(){const s=S.settings;showStorage();setTimeout(()=>{const el=$('bookStat');if(el)el.textContent=bkStat||(s.bookOn?'':'ปิดอยู่')});for(const k in SF)$(k).value=s[SF[k]]||'';if(!s.remTpl)$('sRemTpl').value=REM_TPL;for(const k in SC)$(k).checked=!!s[SC[k]];tmpLogo=s.logo||'';renderLogo();renderAcct();setSyncUI();['inspectors','phrases','rooms','times','weathers'].forEach(renderL)}
+function renderSet(){const s=S.settings;$('appVer').textContent=APP_VER;showStorage();setTimeout(()=>{const el=$('bookStat');if(el)el.textContent=bkStat||(s.bookOn?'':'ปิดอยู่')});for(const k in SF)$(k).value=s[SF[k]]||'';if(!s.remTpl)$('sRemTpl').value=REM_TPL;for(const k in SC)$(k).checked=!!s[SC[k]];tmpLogo=s.logo||'';renderLogo();renderAcct();setSyncUI();['inspectors','phrases','rooms','times','weathers'].forEach(renderL)}
 function saveSettings(quiet){const s=S.settings,oldId=s.clientId;for(const k in SF)s[SF[k]]=$(k).value.trim();if(s.remTpl===REM_TPL.trim())s.remTpl='';for(const k in SC)s[SC[k]]=$(k).checked;s.logo=tmpLogo;if(oldId!==s.clientId)clearTok();saveMeta();if(quiet!==true)toast('บันทึกการตั้งค่าแล้ว')}
 function renderL(k){
  const a=S[k];
@@ -2973,6 +2974,14 @@ function renderCar(){
  $('cSvcList').innerHTML=sv.length?sv.map(x=>`<div><span>${thShort(x.d)}<br><small class="muted">${esc(x.note||'')}</small></span><span style="text-align:right"><b>${kmFmt(x.km)}</b> กม.${x.nextKm?`<br><small class="muted">ครั้งต่อไป ${kmFmt(x.nextKm)}</small>`:''}${x.cost?`<br><small class="muted">฿${money(x.cost)}</small>`:''} <button onclick="carDelSvc('${x.id}')">✕</button></span></div>`).join(''):'<span class="muted">ยังไม่มีประวัติ</span>';
 }
 
+/* ===== เวอร์ชันแอป / อัปเดต ===== */
+const APP_VER='2026.12.13';
+async function hardReload(){toast('กำลังโหลดเวอร์ชันล่าสุด...',0);await flushRep();await flushMeta();
+ try{for(const r of await navigator.serviceWorker?.getRegistrations?.()||[])await r.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('defect-'))await caches.delete(k)}catch{}
+ location.replace(location.pathname+'?v='+Date.now())}
+// เช็กว่ามีไฟล์ใหม่บนเว็บไหม (เทียบเลขเวอร์ชัน) ถ้ามีให้เด้งปุ่มโหลดใหม่
+async function checkUpdate(){if(isOff()||!/^https?:/.test(location.protocol))return;try{const t=await (await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER){let tried='';try{tried=sessionStorage.getItem('updTried')||''}catch{}if(tried===m[1])return;try{sessionStorage.setItem('updTried',m[1])}catch{}toast(`🔄 มีเวอร์ชันใหม่ (${m[1]}) — กำลังโหลด...`,0);setTimeout(hardReload,1500)}}catch{}}
+
 /* ===== Init ===== */
 (async()=>{
  try{await DB.open()}catch(e){return toast('⚠️ เปิดฐานข้อมูลในเบราว์เซอร์ไม่ได้',8000)}
@@ -2987,6 +2996,7 @@ function renderCar(){
   history.replaceState(null,'',location.pathname+location.search);
  }
  navigator.storage?.persist?.();
+ if(/[?&]v=\d/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);
  document.querySelectorAll('[data-r]').forEach(el=>el.addEventListener('input',()=>{if(!curRep)return;curRep[el.dataset.r]=el.type==='number'?(+el.value||1):el.value;saveRepSoon();setHead()}));
  document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSeg(g.id,b.dataset.v)}));
  $('mPhrase').onclick=e=>{const b=e.target.closest('.pdd-i');if(!b)return;const p=S.phrases[b.dataset.i];$('mPhrase').classList.add('hidden');if(!p)return;const cur=$('mDesc').value.trim();$('mDesc').value=cur?cur+'\n'+p.text:p.text;setSeg('mLevel',p.level);renderSug()};
@@ -3013,7 +3023,7 @@ function renderCar(){
  setInterval(()=>{if(document.visibilityState==='visible')bookPoll(true)},60000);
  setTimeout(()=>bookPoll(true),1500);
  go('jobs');setSyncUI();
- setTimeout(carCheck,2500);setTimeout(remCheck,3500);setInterval(()=>{if(document.visibilityState==='visible')carCheck()},3600e3);
+ setTimeout(carCheck,2500);setTimeout(checkUpdate,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});setTimeout(remCheck,3500);setInterval(()=>{if(document.visibilityState==='visible')carCheck()},3600e3);
  if(canAuto())syncNow(true);
 })();
 </script>
