@@ -181,9 +181,9 @@ details.card[open] summary::before{content:'▼ '}
 .dwrap{background:#111;border-radius:12px;overflow:hidden;display:flex;justify-content:center}
 #dCanvas{max-width:100%;max-height:min(62vh,640px);touch-action:none;display:block;cursor:crosshair}
 .dtools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0}
-.dtools button{border:1px solid #d1d5db;background:#fff;border-radius:10px;padding:8px 12px;font-family:inherit;font-size:15px;cursor:pointer;min-height:40px}
+.dtools button{border:1px solid #d1d5db;background:#fff;border-radius:10px;padding:7px 10px;font-family:inherit;font-size:14.5px;cursor:pointer;min-height:40px}
 .dtools button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.dtools .sw{width:36px;height:36px;border-radius:50%;padding:0;border:3px solid #fff;box-shadow:0 0 0 1px #ccc}.dtools .sw.on{box-shadow:0 0 0 3px var(--ink)}
+.dtools .sw{width:34px;height:34px;border-radius:50%;padding:0;border:3px solid #fff;box-shadow:0 0 0 1px #ccc}.dtools .sw.on{box-shadow:0 0 0 3px var(--ink)}
 .rembar{border-radius:14px;padding:12px 14px;margin-bottom:12px;border:1px solid #c7d7fe;background:#eef2ff}
 .rembar>b{font-size:15px}.rem-i{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px dashed #c7d7fe;margin-top:8px;font-size:14px}
 .rem-i.sent{opacity:.6}.rem-i .row{gap:6px}
@@ -1083,14 +1083,14 @@ function setup(){
 <div class="modal hidden noprint" id="mDraw"><div class="sheet">
  <h3>✏️ วาดบนรูป</h3>
  <div class="dtools" id="dTools">
-  <button data-t="circle" class="on" onclick="drawTool('circle')">⭕ วงกลม</button><button data-t="arrow" onclick="drawTool('arrow')">➡️ ลูกศร</button><button data-t="rect" onclick="drawTool('rect')">▭ กรอบ</button><button data-t="pen" onclick="drawTool('pen')">✍️ ปากกา</button>
+  <button data-t="circle" class="on" onclick="drawTool('circle')">⭕ วงกลม</button><button data-t="arrow" onclick="drawTool('arrow')">➡️ ลูกศร</button><button data-t="rect" onclick="drawTool('rect')">▭ กรอบ</button><button data-t="pen" onclick="drawTool('pen')">✍️ ปากกา</button><button data-t="sel" onclick="drawTool('sel')">👆 เลือกลบ</button>
   <span style="width:6px"></span>
   <button class="sw on" data-c="#e53935" style="background:#e53935" onclick="drawColor('#e53935')"></button><button class="sw" data-c="#ffd600" style="background:#ffd600" onclick="drawColor('#ffd600')"></button><button class="sw" data-c="#ffffff" style="background:#fff" onclick="drawColor('#ffffff')"></button>
   <span style="flex:1"></span>
-  <button onclick="drawUndo()">↶ เลิกทำ</button><button onclick="drawClear()">🗑 ล้าง</button>
+  <button id="dDelSel" class="hidden" onclick="drawDelSel()" style="color:#b91c1c;border-color:#fecaca">✕ ลบอันนี้</button><button onclick="drawUndo()">↶ เลิกทำ</button><button onclick="drawClear()">🗑 ล้าง</button>
  </div>
  <div class="dwrap"><canvas id="dCanvas"></canvas></div>
- <p class="muted" style="margin:6px 0 0">ลากนิ้ว/เมาส์บนรูปเพื่อวาด · บันทึกแล้วรูปในรายการและ PDF จะมีเครื่องหมายนี้</p>
+ <p class="muted" style="margin:6px 0 0">ลากนิ้ว/เมาส์บนรูปเพื่อวาด · กด 👆 แล้วแตะที่เส้นเพื่อเลือกลบทีละอัน · บันทึกแล้วกลับมาแก้หรือลบได้เสมอ (รูปต้นฉบับเก็บไว้)</p>
  <div class="mfoot"><span></span><div class="row"><button class="btn sec" onclick="closeModal('mDraw')">ยกเลิก</button><button class="btn" onclick="drawSave()">💾 บันทึกรูป</button></div></div>
 </div></div>
 
@@ -1680,7 +1680,7 @@ async function shrinkPhotos(r){
  let c=0,saved=0;
  for(const rm of r.rooms)for(const d of rm.defects){if(!d.drive)continue;
   for(let k=0;k<d.photos.length;k++){const p=d.photos[k];if(!isLocalPh(p)||p.length<70000)continue;const key=phKey(p),id=d.drive[key];if(!id)continue;
-   try{const t=await toJpeg(await (await fetch(p)).blob(),640,0.7);delete d.drive[key];d.drive[phKey(t)]=id;saved+=(p.length-t.length)*0.75;d.photos[k]=t;c++}catch(e){console.warn(e)}}}
+   try{const t=await toJpeg(await (await fetch(p)).blob(),640,0.7);delete d.drive[key];d.drive[phKey(t)]=id;if(d.marks?.[key]){d.marks[phKey(t)]=d.marks[key];delete d.marks[key]}saved+=(p.length-t.length)*0.75;d.photos[k]=t;c++}catch(e){console.warn(e)}}}
  return{c,saved};
 }
 function renderPhStat(){
@@ -2327,7 +2327,7 @@ function pickSug(b){
 }
 
 /* ===== Defect modal ===== */
-let edRoom=null,edDef=null,tmpPhotos=[],mainIdx=0;
+let edRoom=null,edDef=null,tmpPhotos=[],mainIdx=0,tmpMarks={};
 const findRoom=id=>curRep.rooms.find(r=>r.id===id);
 const flatDefs=()=>curRep.rooms.flatMap(r=>r.defects.map(d=>({r,d})));
 function setSeg(id,v){$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
@@ -2335,7 +2335,7 @@ function getSeg(id){return $(id).querySelector('.on')?.dataset.v}
 function renderPhraseSel(){$('mPhrase').classList.add('hidden');$('mPhrase').innerHTML=S.phrases.map((p,i)=>`<button type="button" class="pdd-i" data-i="${i}"><b class="${p.level}">${p.level}</b> ${esc(p.text)}</button>`).join('')||'<div class="muted" style="padding:8px">ยังไม่มีวลี</div>'}
 function renderTmp(){
  if(mainIdx>=tmpPhotos.length)mainIdx=Math.max(0,tmpPhotos.length-1);
- $('mMain').innerHTML=tmpPhotos.length?`<img src="${esc(tmpPhotos[mainIdx])}" alt=""><button type="button" class="drawbtn" onclick="event.stopPropagation();openDraw(mainIdx)">✏️ วาดวงกลม/ลูกศร</button><span class="zoomhint">🔍 แตะเพื่อดูเต็มจอ</span>`:'<div class="empty">ยังไม่มีรูป<br><small>เพิ่มรูปจากปุ่มด้านล่าง</small></div>';
+ $('mMain').innerHTML=tmpPhotos.length?`<img src="${esc(tmpPhotos[mainIdx])}" alt=""><button type="button" class="drawbtn" onclick="event.stopPropagation();openDraw(mainIdx)">${tmpMarks[phKey(tmpPhotos[mainIdx])]?'✏️ แก้ไข/ลบที่วาด':'✏️ วาดวงกลม/ลูกศร'}</button><span class="zoomhint">🔍 แตะเพื่อดูเต็มจอ</span>`:'<div class="empty">ยังไม่มีรูป<br><small>เพิ่มรูปจากปุ่มด้านล่าง</small></div>';
  $('mPhotos').innerHTML=tmpPhotos.map((p,i)=>`<div class="ph ${i===mainIdx?'on':''}" onclick="mainIdx=${i};renderTmp()"><img src="${esc(p)}" alt=""><button onclick="event.stopPropagation();rmPhoto(${i})">×</button></div>`).join('');
 }
 function rmPhoto(i){if(!confirm('ลบรูปนี้?'))return;tmpPhotos.splice(i,1);renderTmp()}
@@ -2347,7 +2347,7 @@ function openDefect(roomId,defId){
  $('mRoom').innerHTML=curRep.rooms.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join('');$('mRoom').value=room.id;
  renderPhraseSel();sugQ='';$('mSugQ').value='';
  $('mDesc').value=d.desc;setSeg('mLevel',d.level);setSeg('mStatus',d.status);
- tmpPhotos=[...d.photos];mainIdx=0;renderTmp();renderSug();growDesc();$('mUndo').classList.add('hidden');
+ tmpPhotos=[...d.photos];tmpMarks={...(d.marks||{})};mainIdx=0;renderTmp();renderSug();growDesc();$('mUndo').classList.add('hidden');
  const flat=flatDefs(),idx=edDef?flat.findIndex(x=>x.d===edDef):-1;
  $('mDel').classList.toggle('hidden',!edDef);$('mNext').classList.toggle('hidden',!edDef||idx>=flat.length-1);
  $('mTitle').textContent=edDef?`รายการ #${idx+1} จาก ${flat.length}`:`เพิ่มรายการ — ${room.name}`;
@@ -2356,7 +2356,8 @@ function openDefect(roomId,defId){
 function saveDefect(next){
  const target=findRoom($('mRoom').value)||edRoom;
  const keep=new Set(tmpPhotos.map(phKey)),drive=Object.fromEntries(Object.entries(edDef?.drive||{}).filter(([k])=>keep.has(k)));
- const data={desc:$('mDesc').value.trim(),level:getSeg('mLevel')||'MINOR',status:getSeg('mStatus')||'NOT PASS',photos:tmpPhotos,drive};
+ const marks=Object.fromEntries(Object.entries(tmpMarks).filter(([k])=>keep.has(k)));
+ const data={desc:$('mDesc').value.trim(),level:getSeg('mLevel')||'MINOR',status:getSeg('mStatus')||'NOT PASS',photos:tmpPhotos,drive,marks};
  let obj=edDef;
  if(obj){Object.assign(obj,data);if(target!==edRoom){edRoom.defects.splice(edRoom.defects.indexOf(obj),1);target.defects.push(obj)}}
  else{obj={id:uid(),...data};target.defects.push(obj)}
@@ -2565,7 +2566,7 @@ async function loadPdfJs(){
  return pdfjsMod;
 }
 async function slimReport(r,prog){
- const c=JSON.parse(JSON.stringify(r));delete c.backupId;delete c.backedAt;
+ const c=JSON.parse(JSON.stringify(r));delete c.backupId;delete c.backedAt;c.rooms.forEach(rm=>rm.defects.forEach(d=>delete d.marks));
  const ds=c.rooms.flatMap(rm=>rm.defects),tot=ds.reduce((s,d)=>s+d.photos.length,0);let i=0;
  const shrink=async(p,max,q,lim)=>{if(!/^data:image/.test(p)||p.length<lim)return p;try{return await toJpeg(await (await fetch(p)).blob(),max,q)}catch{return p}};
  for(const d of ds)for(let k=0;k<d.photos.length;k++){d.photos[k]=await shrink(d.photos[k],1000,0.68,110000);prog&&prog(++i,tot)}
@@ -2837,18 +2838,35 @@ function remCheck(){const n=remJobs().filter(j=>!remDone(j)).length;if(!n)return
 
 /* ===== ✏️ วาดวงกลม / ลูกศร / กรอบ บนรูป ===== */
 let DR=null;
+// เก็บรูปต้นฉบับ + เส้นที่วาด (พิกัด 0–1) ไว้ใน tmpMarks[รหัสรูปที่วาดแล้ว] → เปิดมาแก้/ลบได้ภายหลัง
 function openDraw(i){
- const src=tmpPhotos[i];if(!src)return;
- const im=new Image();if(/^https?:/i.test(src))im.crossOrigin='anonymous';
+ const src=tmpPhotos[i];if(!src)return;const mk=tmpMarks[phKey(src)],base=mk?.orig||src;
+ const im=new Image();if(/^https?:/i.test(base))im.crossOrigin='anonymous';
  im.onload=()=>{const max=1600,sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=$('dCanvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
-  DR={i,im,shapes:[],cur:null,tool:DR?.tool||'circle',color:DR?.color||'#e53935',lw:Math.max(4,Math.round(Math.max(c.width,c.height)/160))};drawTool(DR.tool);drawColor(DR.color);drawRender();openModal('mDraw')};
+  const lw=Math.max(4,Math.round(Math.max(c.width,c.height)/160)),W=c.width,H=c.height;
+  const shapes=(mk?.s||[]).map(sh=>({t:sh.t,c:sh.c,w:(sh.w||0.006)*Math.max(W,H),p:sh.p.map(q=>({x:q[0]*W,y:q[1]*H}))}));
+  DR={i,im,orig:base,shapes,cur:null,sel:-1,tool:DR?.tool&&DR.tool!=='sel'?DR.tool:'circle',color:DR?.color||'#e53935',lw};drawTool(DR.tool);drawColor(DR.color);drawRender();openModal('mDraw')};
  im.onerror=()=>toast('เปิดรูปนี้เพื่อวาดไม่ได้ (รูปจากลิงก์ภายนอก) — ลองเพิ่มรูปจากเครื่องแทน',5000);
- im.src=src;
+ im.src=base;
 }
-function drawTool(t){if(DR)DR.tool=t;document.querySelectorAll('#dTools [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+function drawTool(t){if(DR){DR.tool=t;if(t!=='sel')DR.sel=-1;drawSelUI();drawRender()}document.querySelectorAll('#dTools [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
 function drawColor(c){if(DR)DR.color=c;document.querySelectorAll('#dTools [data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===c))}
-function drawUndo(){if(DR&&DR.shapes.length){DR.shapes.pop();drawRender()}}
-function drawClear(){if(DR&&DR.shapes.length&&confirm('ล้างที่วาดทั้งหมด?')){DR.shapes=[];drawRender()}}
+function drawUndo(){if(DR&&DR.shapes.length){DR.shapes.pop();DR.sel=-1;drawSelUI();drawRender()}}
+function drawDelSel(){if(!DR||DR.sel<0)return;DR.shapes.splice(DR.sel,1);DR.sel=-1;drawSelUI();drawRender()}
+function drawSelUI(){const b=$('dDelSel');if(b)b.classList.toggle('hidden',!(DR&&DR.sel>=0))}
+// แตะเลือกเส้นที่ใกล้ที่สุด (วงกลม/กรอบ = ใกล้ขอบ, ลูกศร/ปากกา = ใกล้เส้น)
+function drawHit(pt){
+ const dSeg=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l));return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)};
+ let best=-1,bd=Infinity;
+ DR.shapes.forEach((sh,k)=>{const a=sh.p[0],b=sh.p.at(-1);let d;
+  if(sh.t==='circle'){const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,rx=Math.max(4,Math.abs(b.x-a.x)/2),ry=Math.max(4,Math.abs(b.y-a.y)/2),r=Math.hypot((pt.x-cx)/rx,(pt.y-cy)/ry);d=Math.abs(r-1)*Math.min(rx,ry)}
+  else if(sh.t==='rect'){const x1=Math.min(a.x,b.x),x2=Math.max(a.x,b.x),y1=Math.min(a.y,b.y),y2=Math.max(a.y,b.y),P=[{x:x1,y:y1},{x:x2,y:y1},{x:x2,y:y2},{x:x1,y:y2}];d=Math.min(...P.map((q,i)=>dSeg(pt,q,P[(i+1)%4])))}
+  else{d=Infinity;for(let i=1;i<sh.p.length;i++)d=Math.min(d,dSeg(pt,sh.p[i-1],sh.p[i]))}
+  if(d<=bd){bd=d;best=k}});
+ const tol=Math.max(DR.lw*4,Math.max($('dCanvas').width,$('dCanvas').height)/25);
+ return bd<=tol?best:-1;
+}
+function drawClear(){if(DR&&DR.shapes.length&&confirm('ล้างที่วาดทั้งหมด? (กดบันทึกแล้วรูปจะกลับเป็นรูปเดิม)')){DR.shapes=[];DR.sel=-1;drawSelUI();drawRender()}}
 function drawShape(x,sh){
  x.strokeStyle=sh.c;x.lineWidth=sh.w;x.lineCap='round';x.lineJoin='round';x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=sh.w*.8;x.beginPath();
  const [a,b]=[sh.p[0],sh.p.at(-1)];
@@ -2858,20 +2876,26 @@ function drawShape(x,sh){
  else{sh.p.forEach((q,k)=>k?x.lineTo(q.x,q.y):x.moveTo(q.x,q.y));x.stroke()}
  x.shadowBlur=0;
 }
-function drawRender(){const c=$('dCanvas'),x=c.getContext('2d');x.drawImage(DR.im,0,0,c.width,c.height);[...DR.shapes,...(DR.cur?[DR.cur]:[])].forEach(sh=>drawShape(x,sh))}
+function drawRender(final){const c=$('dCanvas'),x=c.getContext('2d');x.drawImage(DR.im,0,0,c.width,c.height);[...DR.shapes,...(DR.cur?[DR.cur]:[])].forEach(sh=>drawShape(x,sh));
+ if(!final&&DR.sel>=0&&DR.shapes[DR.sel]){const sh=DR.shapes[DR.sel],xs=sh.p.map(q=>q.x),ys=sh.p.map(q=>q.y),m=sh.w*2;x.save();x.setLineDash([sh.w*2,sh.w*1.5]);x.lineWidth=Math.max(2,sh.w/2);x.strokeStyle='#00b0ff';x.strokeRect(Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)-Math.min(...xs)+2*m,Math.max(...ys)-Math.min(...ys)+2*m);x.restore()}}
 (()=>{const c=$('dCanvas');if(!c)return;
  const pt=e=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height}};
- c.addEventListener('pointerdown',e=>{if(!DR)return;e.preventDefault();c.setPointerCapture(e.pointerId);DR.cur={t:DR.tool,c:DR.color,w:DR.lw,p:[pt(e)]}});
+ c.addEventListener('pointerdown',e=>{if(!DR)return;e.preventDefault();if(DR.tool==='sel'){DR.sel=drawHit(pt(e));drawSelUI();drawRender();if(DR.sel<0)toast('แตะให้ใกล้เส้นที่ต้องการลบ',2000);return}c.setPointerCapture(e.pointerId);DR.cur={t:DR.tool,c:DR.color,w:DR.lw,p:[pt(e)]}});
  c.addEventListener('pointermove',e=>{if(!DR?.cur)return;e.preventDefault();const p=pt(e);if(DR.cur.t==='pen')DR.cur.p.push(p);else DR.cur.p[1]=p;drawRender()});
  const end=()=>{if(!DR?.cur)return;const s=DR.cur,a=s.p[0],b=s.p.at(-1);DR.cur=null;if(s.p.length>1&&Math.hypot(b.x-a.x,b.y-a.y)>6)DR.shapes.push(s);drawRender()};
  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
 })();
 function drawSave(){
- if(!DR)return closeModal('mDraw');if(!DR.shapes.length){closeModal('mDraw');return}
- drawRender();const c=$('dCanvas');
- try{c.toBlob(b=>{if(!b)return toast('บันทึกรูปไม่สำเร็จ');const fr=new FileReader();fr.onload=()=>{tmpPhotos[DR.i]=fr.result;mainIdx=DR.i;closeModal('mDraw');renderTmp();toast('บันทึกรูปที่วาดแล้ว ✅ กดบันทึกรายการเพื่อเก็บ')};fr.readAsDataURL(b)},'image/jpeg',0.86)}
+ if(!DR)return closeModal('mDraw');
+ const old=tmpPhotos[DR.i],oldKey=phKey(old);
+ // ไม่มีเส้นเหลือ → กลับเป็นรูปต้นฉบับ
+ if(!DR.shapes.length){if(tmpMarks[oldKey]){delete tmpMarks[oldKey];tmpPhotos[DR.i]=DR.orig;mainIdx=DR.i;renderTmp();toast('ลบที่วาดออกแล้ว รูปกลับเป็นรูปเดิม ✅')}closeModal('mDraw');return}
+ DR.sel=-1;drawRender(true);const c=$('dCanvas'),W=c.width,H=c.height,M=Math.max(W,H);
+ const s=DR.shapes.map(sh=>({t:sh.t,c:sh.c,w:+(sh.w/M).toFixed(5),p:sh.p.map(q=>[+(q.x/W).toFixed(4),+(q.y/H).toFixed(4)])}));
+ try{c.toBlob(b=>{if(!b)return toast('บันทึกรูปไม่สำเร็จ');const fr=new FileReader();fr.onload=()=>{const url=fr.result;delete tmpMarks[oldKey];tmpMarks[phKey(url)]={orig:DR.orig,s};tmpPhotos[DR.i]=url;mainIdx=DR.i;closeModal('mDraw');renderTmp();toast('บันทึกรูปที่วาดแล้ว ✅ กดบันทึกรายการเพื่อเก็บ (กลับมาแก้/ลบเส้นได้)')};fr.readAsDataURL(b)},'image/jpeg',0.86)}
  catch(e){toast('บันทึกรูปนี้ไม่ได้ (รูปจากลิงก์ภายนอก)',5000)}
 }
+
 
 /* ===== 🚗 ดูแลรถ: เตือนเข้าศูนย์ตามเลขไมล์ + ล็อคคิวเข้าศูนย์อัตโนมัติ ===== */
 const kmFmt=n=>Math.round(+n||0).toLocaleString('en-US');
@@ -2975,7 +2999,7 @@ function renderCar(){
 }
 
 /* ===== เวอร์ชันแอป / อัปเดต ===== */
-const APP_VER='2026.12.13';
+const APP_VER='2026.12.14';
 async function hardReload(){toast('กำลังโหลดเวอร์ชันล่าสุด...',0);await flushRep();await flushMeta();
  try{for(const r of await navigator.serviceWorker?.getRegistrations?.()||[])await r.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('defect-'))await caches.delete(k)}catch{}
  location.replace(location.pathname+'?v='+Date.now())}
