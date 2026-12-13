@@ -376,6 +376,7 @@ details.card[open] summary::before{content:'▼ '}
  #mDefect .sheet,#mJob .sheet{border-radius:0;max-height:none;height:100%;max-width:none;padding-top:calc(14px + env(safe-area-inset-top))}
  .sheet{padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
  #mDefect .mfoot,#mJob .mfoot{border-radius:0}
+ #mDefect .mfoot .row{flex-wrap:nowrap;gap:6px}#mDefect .mfoot .btn{padding:10px 12px;white-space:nowrap}
  .mainph img{height:30vh}
  .mainph .empty{padding:22px}
  .ph img{width:64px;height:48px}
@@ -1083,7 +1084,7 @@ function setup(){
 <div class="modal hidden noprint" id="mDraw"><div class="sheet">
  <h3>✏️ วาดบนรูป</h3>
  <div class="dtools" id="dTools">
-  <button data-t="circle" class="on" onclick="drawTool('circle')">⭕ วงกลม</button><button data-t="arrow" onclick="drawTool('arrow')">➡️ ลูกศร</button><button data-t="rect" onclick="drawTool('rect')">▭ กรอบ</button><button data-t="pen" onclick="drawTool('pen')">✍️ ปากกา</button><button data-t="sel" onclick="drawTool('sel')">👆 เลือกลบ</button>
+  <button data-t="circle" class="on" onclick="drawTool('circle')">⭕ วงกลม</button><button data-t="arrow" onclick="drawTool('arrow')">➡️ ลูกศร</button><button data-t="line" onclick="drawTool('line')">📏 เส้นตรง</button><button data-t="rect" onclick="drawTool('rect')">▭ กรอบ</button><button data-t="pen" onclick="drawTool('pen')">✍️ ปากกา</button><button data-t="sel" onclick="drawTool('sel')">👆 เลือกลบ</button>
   <span style="width:6px"></span>
   <button class="sw on" data-c="#e53935" style="background:#e53935" onclick="drawColor('#e53935')"></button><button class="sw" data-c="#ffd600" style="background:#ffd600" onclick="drawColor('#ffd600')"></button><button class="sw" data-c="#ffffff" style="background:#fff" onclick="drawColor('#ffffff')"></button>
   <span style="flex:1"></span>
@@ -1130,9 +1131,9 @@ function setup(){
   </div>
  </div>
  <div class="mfoot">
-  <button class="btn red" id="mDel" onclick="delDefect()">ลบ</button>
-  <small class="muted kbd">Ctrl+Enter = บันทึก & ถัดไป</small>
-  <div class="row"><button class="btn" onclick="saveDefect()">บันทึก</button><button class="btn green" id="mNext" onclick="saveDefect(true)">บันทึก & ถัดไป ›</button></div>
+  <button class="btn red" id="mDel" onclick="delDefect()" title="ลบรายการ">🗑<span class="hm"> ลบ</span></button>
+  <small class="muted kbd">Ctrl+Enter = บันทึก & ถัดไป · Ctrl+↑ = ก่อนหน้า</small>
+  <div class="row"><button class="btn sec" id="mPrev" onclick="saveDefect(-1)" title="บันทึกแล้วไปรายการก่อนหน้า">‹ ก่อนหน้า</button><button class="btn" onclick="saveDefect()">บันทึก</button><button class="btn green" id="mNext" onclick="saveDefect(true)" title="บันทึกแล้วไปรายการถัดไป"><span class="hm">บันทึก & </span>ถัดไป ›</button></div>
  </div>
 </div></div>
 
@@ -2349,7 +2350,7 @@ function openDefect(roomId,defId){
  $('mDesc').value=d.desc;setSeg('mLevel',d.level);setSeg('mStatus',d.status);
  tmpPhotos=[...d.photos];tmpMarks={...(d.marks||{})};mainIdx=0;renderTmp();renderSug();growDesc();$('mUndo').classList.add('hidden');
  const flat=flatDefs(),idx=edDef?flat.findIndex(x=>x.d===edDef):-1;
- $('mDel').classList.toggle('hidden',!edDef);$('mNext').classList.toggle('hidden',!edDef||idx>=flat.length-1);
+ $('mDel').classList.toggle('hidden',!edDef);$('mNext').classList.toggle('hidden',!edDef||idx>=flat.length-1);$('mPrev').classList.toggle('hidden',!edDef||idx<=0);
  $('mTitle').textContent=edDef?`รายการ #${idx+1} จาก ${flat.length}`:`เพิ่มรายการ — ${room.name}`;
  openModal('mDefect');$('mDefect').querySelector('.sheet').scrollTop=0;
 }
@@ -2362,7 +2363,7 @@ function saveDefect(next){
  if(obj){Object.assign(obj,data);if(target!==edRoom){edRoom.defects.splice(edRoom.defects.indexOf(obj),1);target.defects.push(obj)}}
  else{obj={id:uid(),...data};target.defects.push(obj)}
  openRooms.add(target.id);saveRepSoon();closeModal('mDefect');renderRooms();
- if(next){const flat=flatDefs(),i=flat.findIndex(x=>x.d===obj),n=flat[i+1];if(n)openDefect(n.r.id,n.d.id);else toast('ครบทุกรายการแล้ว ✅')}
+ if(next){const flat=flatDefs(),i=flat.findIndex(x=>x.d===obj),n=flat[i+(next===-1?-1:1)];if(n)openDefect(n.r.id,n.d.id);else toast(next===-1?'นี่คือรายการแรกแล้ว':'ครบทุกรายการแล้ว ✅')}
 }
 function delDefect(){if(!confirm('ลบรายการนี้?'))return;edRoom.defects.splice(edRoom.defects.indexOf(edDef),1);saveRepSoon();closeModal('mDefect');renderRooms()}
 function savePhrase(){const text=$('mDesc').value.trim();if(!text)return toast('พิมพ์รายละเอียดก่อน');if(S.phrases.some(p=>p.text===text))return toast('มีวลีนี้อยู่แล้ว');const rm=findRoom($('mRoom').value)||edRoom;S.phrases.push({id:uid(),text,level:getSeg('mLevel')||'MINOR',cat:roomCat(rm?.name)});saveMeta();renderPhraseSel();renderSug();toast('เก็บเป็นวลีที่ใช้บ่อยแล้ว ⭐')}
@@ -2999,7 +3000,7 @@ function renderCar(){
 }
 
 /* ===== เวอร์ชันแอป / อัปเดต ===== */
-const APP_VER='2026.12.14';
+const APP_VER='2026.12.15';
 async function hardReload(){toast('กำลังโหลดเวอร์ชันล่าสุด...',0);await flushRep();await flushMeta();
  try{for(const r of await navigator.serviceWorker?.getRegistrations?.()||[])await r.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('defect-'))await caches.delete(k)}catch{}
  location.replace(location.pathname+'?v='+Date.now())}
@@ -3032,7 +3033,7 @@ async function checkUpdate(){if(isOff()||!/^https?:/.test(location.protocol))ret
   else if(canAuto()&&Date.now()-lastSync>30000)syncNow(true);
  });
  setInterval(()=>{if(document.visibilityState==='visible'&&canAuto()&&Date.now()-lastSync>120000)syncNow(true)},30000);
- document.addEventListener('keydown',e=>{if(!$('mDefect').classList.contains('hidden')&&(e.ctrlKey||e.metaKey)){if(e.key==='Enter'){e.preventDefault();return saveDefect(!$('mNext').classList.contains('hidden'))}if(e.key.toLowerCase()==='s'){e.preventDefault();return saveDefect()}}if(e.key!=='Escape')return;if(!$('lb').classList.contains('hidden'))return $('lb').classList.add('hidden');const md=[...document.querySelectorAll('.modal:not(.hidden)')].pop();if(md)closeModal(md.id)});
+ document.addEventListener('keydown',e=>{if(!$('mDefect').classList.contains('hidden')&&(e.ctrlKey||e.metaKey)){if(e.key==='Enter'){e.preventDefault();return saveDefect(!$('mNext').classList.contains('hidden'))}if(e.key.toLowerCase()==='s'){e.preventDefault();return saveDefect()}if(e.key==='ArrowUp'&&!$('mPrev').classList.contains('hidden')){e.preventDefault();return saveDefect(-1)}}if(e.key!=='Escape')return;if(!$('lb').classList.contains('hidden'))return $('lb').classList.add('hidden');const md=[...document.querySelectorAll('.modal:not(.hidden)')].pop();if(md)closeModal(md.id)});
  // มือถือ: ให้หน้าต่างพอดีกับพื้นที่เหนือคีย์บอร์ด และเลื่อนช่องที่กำลังพิมพ์มาไว้กลางจอ
  const vv=window.visualViewport,fitVV=()=>{if(!vv)return;const r=document.documentElement.style;r.setProperty('--vvh',vv.height+'px');r.setProperty('--vvt',vv.offsetTop+'px')};
  if(vv){vv.addEventListener('resize',fitVV);vv.addEventListener('scroll',fitVV);fitVV()}
