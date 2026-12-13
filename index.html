@@ -85,7 +85,7 @@ label{font-size:13px;color:var(--mut);display:block;margin:8px 0 3px}
 .cgauge{height:14px;background:#edf1ef;border-radius:8px;overflow:hidden;margin:10px 0 6px}.cgauge i{display:block;height:100%;background:linear-gradient(90deg,#86b89a,#2f7a4a)}
 .cgauge.near i{background:linear-gradient(90deg,#f3c969,#d99a12)}.cgauge.due i{background:linear-gradient(90deg,#f19aa2,#c62828)}
 .cstat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.cstat div{background:#f7f7f4;border-radius:12px;padding:10px;text-align:center}.cstat b{display:block;font-size:18px}.cstat span{font-size:12.5px;color:var(--mut)}
-.clog{font-size:14px}.clog div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}.clog div:last-child{border:0}.clog button{border:0;background:none;color:#b91c1c;cursor:pointer;font-size:14px}
+.clog{font-size:14px}.clog div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}.clog div:last-child{border:0}.clog button{border:0;background:none;color:#b91c1c;cursor:pointer;font-size:16px;min-width:36px;min-height:36px;margin:-8px -8px -8px 0}
 .dgh{font-weight:700;margin:16px 4px 6px;font-size:15px}
 .dgh .td{background:var(--ink);color:#fff;border-radius:6px;padding:1px 8px;font-size:12px;margin-left:6px}
 .dgh .td.sec{background:#e5e7eb;color:#111}
@@ -329,7 +329,7 @@ details.card[open] summary::before{content:'▼ '}
  .bk-t{font-size:15px}
  #mSug .sg{font-size:13px;padding:6px 10px 6px 8px}
  .ph button{width:26px;height:26px;font-size:15px;line-height:26px}
- .lv{padding:7px 12px;font-size:12.5px}
+ .lv{padding:9px 13px;font-size:13px}
 }
 @media screen and (max-width:640px){#report .rp{min-width:740px}}
 @media(max-width:420px){.g2{grid-template-columns:1fr}}
@@ -553,6 +553,7 @@ details.card[open] summary::before{content:'▼ '}
 
  <!-- ตั้งค่า -->
  <section id="vSet" class="hidden">
+  <button class="carbar" style="display:block;width:100%;text-align:left;font-family:inherit;color:inherit" onclick="go('car')"><b>🚗 ดูแลรถ</b><div class="cb-s">เลขไมล์ประจำสัปดาห์ · เตือนและล็อคคิวเข้าศูนย์อัตโนมัติ ›</div></button>
   <div class="card">
    <h3>ข้อมูลบริษัท / หัวรายงาน</h3>
    <div class="grid"><div><label>ชื่อบริษัท</label><input id="sCompany"></div><div><label>เบอร์ติดต่อ</label><input id="sPhone" type="tel"></div></div>
@@ -1969,8 +1970,9 @@ async function bookPoll(silent){
  finally{bkPolling=false;const el=$('bookStat');if(el)el.textContent=bkStat}
 }
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.setValueAtTime(.18,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.7);o.start();o.stop(a.currentTime+.7)}catch{}}
-async function notify(title,body){
+async function notify(title,body,quiet){
  try{if('Notification' in window&&Notification.permission==='granted'){const o={body,icon:'icon-192.png',badge:'icon-192.png',tag:'bk'+Date.now(),vibrate:[200,100,200]};if(swReg)await swReg.showNotification(title,o);else new Notification(title,o)}}catch(e){console.warn(e)}
+ if(quiet)return;
  try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch{}beep();
 }
 async function enableNotif(){
@@ -2814,7 +2816,7 @@ function carCheck(){
  // ใกล้ถึงกำหนด (เหลือไม่เกินจำนวนวันที่ตั้งไว้) → ล็อคคิวเข้าศูนย์ล่วงหน้า (ครั้งเดียวต่อรอบ)
  if(cfg.auto&&st.svc&&!st.lock&&cfg.lockFor!==st.dueKm&&((st.daysLeft!=null&&st.daysLeft<=st.lead)||(st.left!=null&&st.left<=0)))carLock(st);
  // เตือนกรอกเลขไมล์ประจำสัปดาห์ (แจ้งเตือนวันละครั้ง)
- if(st.askDue&&(st.svc||S.car.odo.length)){let k='';try{k=localStorage.getItem('carAsk')||''}catch{}if(k!==todayStr()){try{localStorage.setItem('carAsk',todayStr())}catch{}notify('🚗 กรอกเลขไมล์ประจำสัปดาห์','เปิดแอปแล้วกรอกเลขไมล์ที่หน้าตารางงาน เพื่อคำนวณรอบเข้าศูนย์')}}
+ if(st.askDue&&(st.svc||S.car.odo.length)){let k='';try{k=localStorage.getItem('carAsk')||''}catch{}if(k!==todayStr()){try{localStorage.setItem('carAsk',todayStr())}catch{}notify('🚗 กรอกเลขไมล์ประจำสัปดาห์','กรอกเลขไมล์ที่หน้าตารางงาน เพื่อคำนวณรอบเข้าศูนย์',true)}}
  if(view==='jobs')renderCarBar();
 }
 function renderCar(){
