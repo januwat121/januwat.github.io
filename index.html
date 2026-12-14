@@ -467,7 +467,7 @@ details.card[open] summary::before{content:'▼ '}
    <div class="row mt"><button class="btn" onclick="carAddOdo()">💾 บันทึกเลขไมล์</button></div>
    <div class="clog mt" id="cOdoList"></div>
   </div>
-  <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">⛽ ค่าน้ำมัน</h3><button class="btn sm" onclick="openExp('fuel')">+ บันทึกค่าน้ำมัน</button></div><p class="muted" style="margin:6px 0 0" id="cFuel"></p></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">⛽ ค่าน้ำมัน</h3><button class="btn sm" onclick="openExp('fuel')">+ บันทึกค่าน้ำมัน</button></div><p class="muted" style="margin:6px 0 0" id="cFuel"></p><div class="cstat hidden" id="cFuelStat"></div><div class="clog mt" id="cFuelList"></div></div>
   <div class="card">
    <h3>🔧 บันทึกการเข้าศูนย์</h3>
    <p class="muted" style="margin:0 0 6px">กรอกเลขไมล์ตอนเข้าศูนย์ครั้งล่าสุด ระบบจะนับรอบถัดไปจากเลขนี้</p>
@@ -1098,8 +1098,15 @@ function setup(){
 <!-- ค่าใช้จ่าย -->
 <div class="modal hidden noprint" id="mExp"><div class="sheet">
  <h3>💸 บันทึกค่าใช้จ่าย</h3>
- <div class="grid"><div><label>วันที่</label><input type="date" id="eD"></div><div><label>ประเภท</label><select id="eType"><option value="fuel">⛽ ค่าน้ำมัน</option><option value="toll">🛣️ ทางด่วน / ที่จอดรถ</option><option value="tool">🧰 อุปกรณ์ / ของใช้</option><option value="other">📦 อื่นๆ</option></select></div>
- <div><label>จำนวนเงิน (บาท)</label><input type="number" id="eAmt" inputmode="decimal" min="0" step="0.01"></div><div><label>หมายเหตุ</label><input id="eNote" placeholder="เช่น เติมเต็มถัง"></div></div>
+ <div class="grid"><div><label>วันที่</label><input type="date" id="eD"></div><div><label>ประเภท</label><select id="eType" onchange="expTypeUI()"><option value="fuel">⛽ ค่าน้ำมัน</option><option value="toll">🛣️ ทางด่วน / ที่จอดรถ</option><option value="tool">🧰 อุปกรณ์ / ของใช้</option><option value="other">📦 อื่นๆ</option></select></div>
+ <div><label>จำนวนเงิน (บาท)</label><input type="number" id="eAmt" inputmode="decimal" min="0" step="0.01" oninput="expCalc('amt')"></div>
+ <div class="fbox"><label>ชนิดน้ำมัน</label><select id="eFuel"><option>แก๊สโซฮอล์ 95</option><option>แก๊สโซฮอล์ 91</option><option>แก๊สโซฮอล์ E20</option></select></div>
+ <div class="fbox"><label>ราคาต่อลิตร (บาท)</label><input type="number" id="eRate" inputmode="decimal" min="0" step="0.01" placeholder="เช่น 35.45" oninput="expCalc('rate')"></div>
+ <div class="fbox"><label>จำนวนลิตร</label><input type="number" id="eLit" inputmode="decimal" min="0" step="0.01" placeholder="คำนวณให้อัตโนมัติ" oninput="expCalc('lit')"></div>
+ <div class="fbox"><label>เลขไมล์ตอนเติม (กม.)</label><input type="number" id="eOdo" inputmode="numeric" min="0"></div>
+ <div><label>หมายเหตุ</label><input id="eNote" placeholder="เช่น ปั๊ม ปตท. บางนา"></div></div>
+ <label class="chk fbox"><input type="checkbox" id="eFull"> ⛽ เติมเต็มถัง (ใช้คำนวณ กม./ลิตร ให้แม่นยำ)</label>
+ <p class="muted fbox" id="eHint" style="margin:6px 0 0"></p>
  <div class="row mt end"><button class="btn sec" onclick="closeModal('mExp')">ยกเลิก</button><button class="btn" onclick="saveExp()">💾 บันทึก</button></div>
 </div></div>
 
@@ -2132,8 +2139,29 @@ function profitOf(p){
  const fuel=by('fuel'),other=by('toll')+by('tool')+by('other'),cost=asst+fuel+other+svc;
  return{inc,asst,fuel,other,svc,cost,net:inc-cost,ex};
 }
-function openExp(type){$('eD').value=todayStr();$('eType').value=type||'fuel';$('eAmt').value='';$('eNote').value='';openModal('mExp');setTimeout(()=>$('eAmt').focus(),100)}
-function saveExp(){const amt=+$('eAmt').value;if(!(amt>0))return toast('ใส่จำนวนเงิน');S.expenses.push({id:uid(),d:$('eD').value||todayStr(),type:$('eType').value,amt,note:$('eNote').value.trim()});saveMeta();closeModal('mExp');rerender();if(view==='car')renderCar();toast('บันทึกค่าใช้จ่ายแล้ว ✅')}
+function expTypeUI(){const f=$('eType').value==='fuel';document.querySelectorAll('#mExp .fbox').forEach(x=>x.classList.toggle('hidden',!f))}
+// คำนวณ 2 ใน 3: จำนวนเงิน / ราคาต่อลิตร / ลิตร
+function expCalc(src){const a=+$('eAmt').value,r=+$('eRate').value,l=+$('eLit').value;
+ if(src!=='lit'&&a>0&&r>0)$('eLit').value=(a/r).toFixed(2);
+ else if(src==='lit'&&l>0&&r>0)$('eAmt').value=(l*r).toFixed(2);
+ const L=+$('eLit').value;$('eHint').textContent=L>0&&r>0?`≈ ${L.toFixed(2)} ลิตร × ${r.toFixed(2)} บาท`:''}
+function openExp(type){const last=fuelFills().at(-1),st=carStat();$('eD').value=todayStr();$('eType').value=type||'fuel';['eAmt','eNote','eLit'].forEach(x=>$(x).value='');
+ $('eFuel').value=['แก๊สโซฮอล์ 95','แก๊สโซฮอล์ 91','แก๊สโซฮอล์ E20'].includes(last?.fuel)?last.fuel:'แก๊สโซฮอล์ 95';$('eRate').value=last?.rate||'';$('eOdo').value='';$('eOdo').placeholder=st.est?`ประมาณ ${kmFmt(st.est)}`:'ดูจากหน้าปัดรถ';$('eFull').checked=last?last.full!==false:true;$('eHint').textContent='';
+ expTypeUI();openModal('mExp');setTimeout(()=>$('eAmt').focus(),100)}
+function saveExp(){const amt=+$('eAmt').value;if(!(amt>0))return toast('ใส่จำนวนเงิน');
+ const e={id:uid(),d:$('eD').value||todayStr(),type:$('eType').value,amt,note:$('eNote').value.trim()};
+ if(e.type==='fuel'){const r=+$('eRate').value,l=+$('eLit').value||(r>0?amt/r:0),o=Math.round(+$('eOdo').value)||0;Object.assign(e,{fuel:$('eFuel').value,rate:r||(l>0?+(amt/l).toFixed(2):0),lit:+(+l).toFixed(2),odo:o,full:$('eFull').checked});
+  if(o>0){const prev=S.car.odo.find(x=>x.d===e.d);if(!prev||o>prev.km){S.car.odo=S.car.odo.filter(x=>x.d!==e.d);S.car.odo.push({id:uid(),d:e.d,km:o});S.car.odo.sort((a,b)=>a.d.localeCompare(b.d))}}}
+ S.expenses.push(e);saveMeta();closeModal('mExp');rerender();if(view==='car')renderCar();toast('บันทึกค่าใช้จ่ายแล้ว ✅')}
+// กม./ลิตร แบบ "เติมเต็มถังถึงเต็มถัง": ระยะทางระหว่างการเติมเต็มถัง 2 ครั้ง ÷ ลิตรที่เติมหลังครั้งแรก (รวมครั้งที่เติมไม่เต็มระหว่างนั้น)
+const fuelFills=()=>S.expenses.filter(e=>e.type==='fuel').sort((a,b)=>(a.d||'').localeCompare(b.d||'')||(+a.odo||0)-(+b.odo||0));
+function fuelStats(){
+ const F=fuelFills(),res=new Map();let base=null,lit=0,amt=0,dist=0,tl=0,ta=0;
+ for(const e of F){if(!(+e.odo>0)||!(+e.lit>0)){base=null;continue}
+  if(base!=null){lit+=+e.lit;amt+=+e.amt;if(e.full!==false){const km=e.odo-base;if(km>0&&lit>0){res.set(e.id,km/lit);dist+=km;tl+=lit;ta+=amt}base=e.odo;lit=0;amt=0}}
+  else if(e.full!==false){base=e.odo;lit=0;amt=0}}
+ return{kmpl:res,avg:tl?dist/tl:null,perKm:dist?ta/dist:null,dist};
+}
 function delExp(id){if(!confirm('ลบค่าใช้จ่ายนี้?'))return;S.expenses=S.expenses.filter(e=>e.id!==id);saveMeta();rerender()}
 function renderInc(){
  const ym=`${incY}-${pad(incM+1)}`,js=realJobs().filter(j=>j.date&&j.date.startsWith(ym)).sort((a,b)=>codeKey(a)-codeKey(b)||a.date.localeCompare(b.date));
@@ -2142,7 +2170,7 @@ function renderInc(){
  const net=j=>(+j.fee||0)-(+j.assistFee||0),P=profitOf(ym);
  let yr='',tp=0,tu=0,tc=0,tx=0,tn=0;
  for(let m=0;m<12;m++){const p=`${incY}-${pad(m+1)}`,mj=realJobs().filter(j=>j.date&&j.date.startsWith(p)),q=profitOf(p);if(!mj.length&&!q.cost)continue;const pd=mj.filter(j=>j.paid).reduce((s,j)=>s+net(j),0),un=mj.filter(j=>!j.paid).reduce((s,j)=>s+net(j),0),xc=q.fuel+q.other+q.svc;tp+=pd;tu+=un;tc+=mj.length;tx+=xc;tn+=q.net;yr+=`<tr class="click" onclick="incM=${m};renderInc();setHead();scrollTo(0,0)"><td>${m+1}/${be(incY)}</td><td class="num">${mj.length}</td><td class="num">${money(pd)}</td><td class="num neg">${xc?'-'+money(xc):'0'}</td><td class="num"><b>${money(q.net)}</b></td><td class="num">${money(un)}</td></tr>`}
- const exRows=[...P.ex.map(e=>({d:e.d,t:EXP_T[e.type]||e.type,n:e.note,a:e.amt,id:e.id})),...S.car.svc.filter(x=>x.d&&x.d.startsWith(ym)&&+x.cost).map(x=>({d:x.d,t:'🔧 เข้าศูนย์',n:x.note,a:x.cost}))].sort((a,b)=>a.d.localeCompare(b.d));
+ const exRows=[...P.ex.map(e=>({d:e.d,t:EXP_T[e.type]||e.type,n:[e.fuel,e.lit?`${(+e.lit).toFixed(2)} ลิตร × ${(+e.rate||0).toFixed(2)}`:'',e.odo?kmFmt(e.odo)+' กม.':'',e.note].filter(Boolean).join(' · '),a:e.amt,id:e.id})),...S.car.svc.filter(x=>x.d&&x.d.startsWith(ym)&&+x.cost).map(x=>({d:x.d,t:'🔧 เข้าศูนย์',n:x.note,a:x.cost}))].sort((a,b)=>a.d.localeCompare(b.d));
  $('incBody').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">💵 กำไรสุทธิ ${isNow?'เดือนนี้':''} (${incM+1}/${be(incY)})</h3><button class="btn sm" onclick="openExp('fuel')">⛽ บันทึกค่าน้ำมัน / ค่าใช้จ่าย</button></div>
  <div class="pf"><span>รายรับที่ได้รับแล้ว</span><span class="num">${money(P.inc)}</span>
  <span>− ค่าผู้ช่วย</span><span class="num neg">-${money(P.asst)}</span>
@@ -2990,7 +3018,11 @@ function renderCar(){
    :`<div class="row mt"><button class="btn sec" onclick="carLockNow()">🔒 ล็อคคิวเข้าศูนย์ตอนนี้</button><span class="muted">${cfg.auto?`หรือรอให้แอปล็อคให้เองเมื่อเหลือ ≤ ${st.lead} วัน`:''}</span></div>`;
  }
  $('carSum').innerHTML=h;
- {const ym=todayStr().slice(0,7),f=S.expenses.filter(e=>e.type==='fuel'&&e.d&&e.d.startsWith(ym));$('cFuel').textContent=f.length?`เดือนนี้เติม ${f.length} ครั้ง รวม ${money(f.reduce((s,e)=>s+(+e.amt||0),0))} บาท (ดูกำไรสุทธิที่ 💰 สรุปรายรับ)`:'ยังไม่มีค่าน้ำมันเดือนนี้ — ค่าน้ำมันจะถูกหักในหน้า 💰 สรุปรายรับ'}
+ {const ym=todayStr().slice(0,7),f=S.expenses.filter(e=>e.type==='fuel'&&e.d&&e.d.startsWith(ym)),fs=fuelStats(),L=f.reduce((s,e)=>s+(+e.lit||0),0);
+  $('cFuel').textContent=f.length?`เดือนนี้เติม ${f.length} ครั้ง รวม ${money(f.reduce((s,e)=>s+(+e.amt||0),0))} บาท${L?` · ${L.toFixed(1)} ลิตร`:''}`:'ยังไม่มีค่าน้ำมันเดือนนี้ — กรอกเลขไมล์และติ๊ก "เติมเต็มถัง" ทุกครั้ง เพื่อคำนวณ กม./ลิตร';
+  $('cFuelStat').classList.toggle('hidden',!fs.avg);if(fs.avg)$('cFuelStat').innerHTML=`<div><b>${fs.avg.toFixed(1)}</b><span>กม./ลิตร (เฉลี่ย)</span></div><div><b>${fs.perKm.toFixed(2)}</b><span>บาท/กม.</span></div><div><b>${kmFmt(fs.dist)}</b><span>กม. ที่คำนวณได้</span></div>`;
+  const rows=fuelFills().slice(-8).reverse();
+  $('cFuelList').innerHTML=rows.map(e=>{const k=fs.kmpl.get(e.id);return `<div><span>${thShort(e.d)}<br><small class="muted">${esc(e.fuel||'น้ำมัน')}${e.lit?` · ${(+e.lit).toFixed(2)} ล. × ${(+e.rate||0).toFixed(2)}`:''}${e.odo?` · ${kmFmt(e.odo)} กม.`:''}${e.full===false?' · ไม่เต็มถัง':''}</small></span><span style="text-align:right"><b>${money(e.amt)}</b>${k?`<br><small style="color:#166534;font-weight:700">${k.toFixed(1)} กม./ล.</small>`:''} <button onclick="delExp('${e.id}');renderCar()">✕</button></span></div>`}).join('');}
  const c=cfg;$('cName').value=c.name||'';$('cEvery').value=c.every;$('cLead').value=c.lead;$('cSlot').value=c.slot||'';$('cAsk').value=c.ask;$('cAuto').checked=!!c.auto;
  if(!$('cOdoD').value)$('cOdoD').value=t;if(!$('cSvcD').value)$('cSvcD').value=t;fillDatalists();
  const od=[...S.car.odo].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,10);
@@ -3000,7 +3032,7 @@ function renderCar(){
 }
 
 /* ===== เวอร์ชันแอป / อัปเดต ===== */
-const APP_VER='2026.12.15';
+const APP_VER='2026.12.17';
 async function hardReload(){toast('กำลังโหลดเวอร์ชันล่าสุด...',0);await flushRep();await flushMeta();
  try{for(const r of await navigator.serviceWorker?.getRegistrations?.()||[])await r.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('defect-'))await caches.delete(k)}catch{}
  location.replace(location.pathname+'?v='+Date.now())}
