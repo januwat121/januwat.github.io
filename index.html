@@ -452,7 +452,6 @@ details.card[open] summary::before{content:'▼ '}
    <button class="btn sec hidden" id="syncBtn" onclick="syncAllG()"></button>
    <input id="jobQ" placeholder="🔍 ค้นหา โครงการ / ลูกค้า / รหัส" oninput="renderJobs()" style="flex:1;min-width:170px;width:auto">
   </div>
-  <div id="carBar"></div>
   <div id="remBar"></div>
   <div class="fil" id="jobFil"></div>
   <div id="jobList"></div>
@@ -551,6 +550,7 @@ details.card[open] summary::before{content:'▼ '}
  <!-- สรุปรายรับ -->
  <section id="vInc" class="hidden">
   <div class="calnav"><button class="btn sec" onclick="incMove(-1)">←<span class="hm"> เดือนก่อน</span></button><b id="incLbl"></b><button class="btn sec" onclick="incMove(1)"><span class="hm">เดือนถัดไป </span>→</button></div>
+  <div id="carBar"></div>
   <div id="incBody"></div>
  </section>
 
@@ -568,7 +568,6 @@ details.card[open] summary::before{content:'▼ '}
 
  <!-- ตั้งค่า -->
  <section id="vSet" class="hidden">
-  <button class="carbar" style="display:block;width:100%;text-align:left;font-family:inherit;color:inherit" onclick="go('car')"><b>🚗 ดูแลรถ</b><div class="cb-s">เลขไมล์ประจำสัปดาห์ · เตือนและล็อคคิวเข้าศูนย์อัตโนมัติ ›</div></button>
   <div class="card">
    <h3>ข้อมูลบริษัท / หัวรายงาน</h3>
    <div class="grid"><div><label>ชื่อบริษัท</label><input id="sCompany"></div><div><label>เบอร์ติดต่อ</label><input id="sPhone" type="tel"></div></div>
@@ -1301,7 +1300,7 @@ function renderJobs(){
  let cur=null,h='';
  js.forEach(j=>{const d=j.date||'';if(d!==cur){cur=d;h+=`<div class="dgh">${d?dayLabel(d):'ยังไม่นัดวัน'}</div>`}h+=jobCard(j)});
  $('jobList').innerHTML=h||'<div class="card muted">ไม่มีงานในรายการนี้</div>';
- renderCarBar();renderRemBar();
+ renderRemBar();
 }
 function lockCard(j){
  return `<div class="jc lock ${j.source==='own'?'own':'friend'}">
@@ -2171,6 +2170,7 @@ function renderInc(){
  let yr='',tp=0,tu=0,tc=0,tx=0,tn=0;
  for(let m=0;m<12;m++){const p=`${incY}-${pad(m+1)}`,mj=realJobs().filter(j=>j.date&&j.date.startsWith(p)),q=profitOf(p);if(!mj.length&&!q.cost)continue;const pd=mj.filter(j=>j.paid).reduce((s,j)=>s+net(j),0),un=mj.filter(j=>!j.paid).reduce((s,j)=>s+net(j),0),xc=q.fuel+q.other+q.svc;tp+=pd;tu+=un;tc+=mj.length;tx+=xc;tn+=q.net;yr+=`<tr class="click" onclick="incM=${m};renderInc();setHead();scrollTo(0,0)"><td>${m+1}/${be(incY)}</td><td class="num">${mj.length}</td><td class="num">${money(pd)}</td><td class="num neg">${xc?'-'+money(xc):'0'}</td><td class="num"><b>${money(q.net)}</b></td><td class="num">${money(un)}</td></tr>`}
  const exRows=[...P.ex.map(e=>({d:e.d,t:EXP_T[e.type]||e.type,n:[e.fuel,e.lit?`${(+e.lit).toFixed(2)} ลิตร × ${(+e.rate||0).toFixed(2)}`:'',e.odo?kmFmt(e.odo)+' กม.':'',e.note].filter(Boolean).join(' · '),a:e.amt,id:e.id})),...S.car.svc.filter(x=>x.d&&x.d.startsWith(ym)&&+x.cost).map(x=>({d:x.d,t:'🔧 เข้าศูนย์',n:x.note,a:x.cost}))].sort((a,b)=>a.d.localeCompare(b.d));
+ renderCarBar();
  $('incBody').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">💵 กำไรสุทธิ ${isNow?'เดือนนี้':''} (${incM+1}/${be(incY)})</h3><button class="btn sm" onclick="openExp('fuel')">⛽ บันทึกค่าน้ำมัน / ค่าใช้จ่าย</button></div>
  <div class="pf"><span>รายรับที่ได้รับแล้ว</span><span class="num">${money(P.inc)}</span>
  <span>− ค่าผู้ช่วย</span><span class="num neg">-${money(P.asst)}</span>
@@ -3002,8 +3002,8 @@ function carCheck(){
  // ใกล้ถึงกำหนด (เหลือไม่เกินจำนวนวันที่ตั้งไว้) → ล็อคคิวเข้าศูนย์ล่วงหน้า (ครั้งเดียวต่อรอบ)
  if(cfg.auto&&st.svc&&!st.lock&&cfg.lockFor!==st.dueKm&&((st.daysLeft!=null&&st.daysLeft<=st.lead)||(st.left!=null&&st.left<=0)))carLock(st);
  // เตือนกรอกเลขไมล์ประจำสัปดาห์ (แจ้งเตือนวันละครั้ง)
- if(st.askDue&&(st.svc||S.car.odo.length)){let k='';try{k=localStorage.getItem('carAsk')||''}catch{}if(k!==todayStr()){try{localStorage.setItem('carAsk',todayStr())}catch{}notify('🚗 กรอกเลขไมล์ประจำสัปดาห์','กรอกเลขไมล์ที่หน้าตารางงาน เพื่อคำนวณรอบเข้าศูนย์',true)}}
- if(view==='jobs')renderCarBar();
+ if(st.askDue&&(st.svc||S.car.odo.length)){let k='';try{k=localStorage.getItem('carAsk')||''}catch{}if(k!==todayStr()){try{localStorage.setItem('carAsk',todayStr())}catch{}notify('🚗 กรอกเลขไมล์ประจำสัปดาห์','กรอกเลขไมล์ที่หน้า 💰 สรุปรายรับ เพื่อคำนวณรอบเข้าศูนย์',true)}}
+ if(view==='inc')renderCarBar();
 }
 function renderCar(){
  const st=carStat(),cfg=S.car.cfg,t=todayStr();
@@ -3032,7 +3032,7 @@ function renderCar(){
 }
 
 /* ===== เวอร์ชันแอป / อัปเดต ===== */
-const APP_VER='2026.12.17';
+const APP_VER='2026.12.18';
 async function hardReload(){toast('กำลังโหลดเวอร์ชันล่าสุด...',0);await flushRep();await flushMeta();
  try{for(const r of await navigator.serviceWorker?.getRegistrations?.()||[])await r.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('defect-'))await caches.delete(k)}catch{}
  location.replace(location.pathname+'?v='+Date.now())}
