@@ -394,6 +394,13 @@ details.card[open] summary::before{content:'▼ '}
 }
 .q.on.ok{background:var(--ok);color:#fff;border-color:var(--ok)}.q.on.np{background:var(--np);color:#fff;border-color:var(--np)}
 .tawrap{position:relative}
+.micb{border:0;border-radius:22px;background:#0b5ed7;color:#fff;font-family:inherit;font-size:15px;font-weight:700;padding:9px 16px;cursor:pointer;min-height:40px}
+.micb.on{background:#dc3545;animation:micp 1.2s infinite}@keyframes micp{50%{box-shadow:0 0 0 8px #dc354533}}
+.micst{font-size:14px;color:#b91c1c;margin-top:6px;background:#fdecee;border-radius:10px;padding:8px 10px}.micst i{color:#6b7280;font-style:normal}
+#rtDay button.on{background:var(--ink);color:#fff}
+.rt-i{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line)}.rt-i:last-child{border:0}
+.rt-n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.rt-b{flex:1;min-width:0;font-size:14.5px}.rt-b small{display:block;color:var(--mut)}.rt-w{color:#b45309;font-size:13px}
 .taclr{position:absolute;top:12px;right:8px;width:30px;height:30px;border-radius:50%;border:0;background:#e5e7eb;color:#374151;font-size:15px;font-weight:700;cursor:pointer;line-height:30px;padding:0}
 .taclr:active{background:#d1d5db}
 .undo{margin-top:6px;border:1px solid #f0d58a;background:#fff7e0;color:#92400e;border-radius:20px;padding:6px 14px;font-family:inherit;font-size:14px;cursor:pointer}
@@ -449,6 +456,7 @@ details.card[open] summary::before{content:'▼ '}
   <div class="row mb">
    <button class="btn" onclick="startAdd()">+ เพิ่มงานใหม่</button>
    <button class="btn sec" onclick="openLock()">🔒 ล็อคคิว</button>
+   <button class="btn sec" onclick="openRoute()">🗺️ เส้นทางวันนี้</button>
    <button class="btn sec hidden" id="syncBtn" onclick="syncAllG()"></button>
    <input id="jobQ" placeholder="🔍 ค้นหา โครงการ / ลูกค้า / รหัส" oninput="renderJobs()" style="flex:1;min-width:170px;width:auto">
   </div>
@@ -1079,6 +1087,14 @@ function setup(){
  <div class="row mt end"><button class="btn sec" onclick="closeModal('mMove')">ยกเลิก</button><button class="btn" onclick="saveMove()">บันทึก</button></div>
 </div></div>
 
+<!-- เส้นทางงาน -->
+<div class="modal hidden noprint" id="mRoute"><div class="sheet">
+ <h3>🗺️ เส้นทางงาน</h3>
+ <div class="seg" id="rtDay" style="margin-bottom:8px"><button data-v="0" class="on" onclick="rtDay=0;renderRoute()">วันนี้</button><button data-v="1" onclick="rtDay=1;renderRoute()">พรุ่งนี้</button></div>
+ <div id="rtList"></div>
+ <div class="mfoot"><button class="btn sec" onclick="closeModal('mRoute')">ปิด</button><button class="btn green" id="rtGo" onclick="routeGo()">🧭 นำทางทั้งหมด (Google Maps)</button></div>
+</div></div>
+
 <!-- วาดบนรูป -->
 <div class="modal hidden noprint" id="mDraw"><div class="sheet">
  <h3>✏️ วาดบนรูป</h3>
@@ -1128,7 +1144,8 @@ function setup(){
    <div class="pdd" id="mPhraseBox"><button type="button" class="pdd-b" onclick="$('mPhrase').classList.toggle('hidden')"><span>— เลือกวลีที่ใช้บ่อย —</span><span>▾</span></button><div class="pdd-l hidden" id="mPhrase"></div></div>
    <div class="tawrap"><textarea id="mDesc" rows="2" style="margin-top:6px;height:auto;min-height:0;resize:vertical;line-height:1.45;padding:6px 44px 6px 10px"></textarea><button type="button" class="taclr hidden" id="mClr" onclick="clrDesc()" title="ลบข้อความทั้งหมด" aria-label="ลบข้อความทั้งหมด">✕</button></div>
    <button type="button" class="undo hidden" id="mUndo" onclick="undoDesc()">↶ คืนข้อความที่ลบ</button>
-   <div class="row" style="margin-top:4px"><button class="btn sm sec" onclick="savePhrase()">⭐ เก็บเป็นวลีที่ใช้บ่อย</button></div>
+   <div class="micst hidden" id="mMicSt"></div>
+   <div class="row" style="margin-top:4px"><button type="button" class="micb" id="mMic" onclick="micToggle()">🎤 พูดแทนพิมพ์</button><button class="btn sm sec" onclick="savePhrase()">⭐ เก็บเป็นวลีที่ใช้บ่อย</button></div>
    <div class="sugbox"><div class="row between"><b id="mSugT" style="font-size:14px"></b><input id="mSugQ" placeholder="🔍 ค้นหา" style="width:150px;padding:5px 10px" oninput="sugQ=this.value;renderSug()"></div><div id="mSug" class="sugl" onclick="const b=event.target.closest('.sg');if(b)pickSug(b)"></div><small class="muted">แตะเพื่อเพิ่มลงรายละเอียด แตะอีกครั้งเพื่อเอาออก (เลือกได้หลายข้อ) · ⭐ = วลีที่คุณเก็บไว้สำหรับห้องประเภทนี้</small></div>
    <label>ระดับ</label>
    <div class="seg" id="mLevel"><button data-v="MAJOR">MAJOR</button><button data-v="MINOR">MINOR</button></div>
@@ -1167,7 +1184,7 @@ const fileSafe=s=>String(s).replace(/[\/\\:*?"<>|]/g,'-');
 const moveArr=(a,f,t)=>{if(f!==t&&f>=0&&t>=0)a.splice(t,0,a.splice(f,1)[0])};
 function toast(m,ms=2500){const t=$('toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(t._t);if(ms)t._t=setTimeout(()=>t.classList.add('hidden'),ms)}
 function openModal(id){$(id).classList.remove('hidden')}
-function closeModal(id){$(id).classList.add('hidden');if(id==='mDay')dayOpen=null}
+function closeModal(id){if(id==='mDefect')micStop();$(id).classList.add('hidden');if(id==='mDay')dayOpen=null}
 function driveId(u){if(!u)return'';const m=u.match(/\/d\/([\w-]{20,})/)||u.match(/[?&]id=([\w-]{20,})/)||u.match(/folders\/([\w-]{20,})/);return m?m[1]:''}
 function dlBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 const dl=(name,text)=>dlBlob(name,new Blob([text],{type:'application/json'}));
@@ -2149,7 +2166,7 @@ function openExp(type){const last=fuelFills().at(-1),st=carStat();$('eD').value=
  expTypeUI();openModal('mExp');setTimeout(()=>$('eAmt').focus(),100)}
 function saveExp(){const amt=+$('eAmt').value;if(!(amt>0))return toast('ใส่จำนวนเงิน');
  const e={id:uid(),d:$('eD').value||todayStr(),type:$('eType').value,amt,note:$('eNote').value.trim()};
- if(e.type==='fuel'){const r=+$('eRate').value,l=+$('eLit').value||(r>0?amt/r:0),o=Math.round(+$('eOdo').value)||0;Object.assign(e,{fuel:$('eFuel').value,rate:r||(l>0?+(amt/l).toFixed(2):0),lit:+(+l).toFixed(2),odo:o,full:$('eFull').checked});
+ if(e.type==='fuel'){const r=+$('eRate').value,l=+$('eLit').value||(r>0?amt/r:0),o=Math.round(+$('eOdo').value)||0;{const st=carStat();if(o>0&&st.last&&o<st.last.km&&e.d>=st.last.d&&!confirm(`เลขไมล์ ${kmFmt(o)} น้อยกว่าครั้งก่อน (${kmFmt(st.last.km)}) — พิมพ์ถูกไหม?\nกด OK เพื่อบันทึกต่อ`))return}Object.assign(e,{fuel:$('eFuel').value,rate:r||(l>0?+(amt/l).toFixed(2):0),lit:+(+l).toFixed(2),odo:o,full:$('eFull').checked});
   if(o>0){const prev=S.car.odo.find(x=>x.d===e.d);if(!prev||o>prev.km){S.car.odo=S.car.odo.filter(x=>x.d!==e.d);S.car.odo.push({id:uid(),d:e.d,km:o});S.car.odo.sort((a,b)=>a.d.localeCompare(b.d))}}}
  S.expenses.push(e);saveMeta();closeModal('mExp');rerender();if(view==='car')renderCar();toast('บันทึกค่าใช้จ่ายแล้ว ✅')}
 // กม./ลิตร แบบ "เติมเต็มถังถึงเต็มถัง": ระยะทางระหว่างการเติมเต็มถัง 2 ครั้ง ÷ ลิตรที่เติมหลังครั้งแรก (รวมครั้งที่เติมไม่เต็มระหว่างนั้น)
@@ -3031,13 +3048,75 @@ function renderCar(){
  $('cSvcList').innerHTML=sv.length?sv.map(x=>`<div><span>${thShort(x.d)}<br><small class="muted">${esc(x.note||'')}</small></span><span style="text-align:right"><b>${kmFmt(x.km)}</b> กม.${x.nextKm?`<br><small class="muted">ครั้งต่อไป ${kmFmt(x.nextKm)}</small>`:''}${x.cost?`<br><small class="muted">฿${money(x.cost)}</small>`:''} <button onclick="carDelSvc('${x.id}')">✕</button></span></div>`).join(''):'<span class="muted">ยังไม่มีประวัติ</span>';
 }
 
+/* ===== 🎤 พูดแทนพิมพ์ (ภาษาไทย) ===== */
+// ใช้ระบบรู้จำเสียงของเบราว์เซอร์ (ต้องต่อเน็ต) — ถ้าเครื่องไม่รองรับ แนะนำให้ใช้ปุ่มไมค์บนคีย์บอร์ดแทน
+let MIC=null,micBase='',micFinal='';
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+// คำสั่งเสียง: "เมเจอร์"/"ไมเนอร์" = ตั้งระดับ, "ผ่าน"/"ไม่ผ่าน" ท้ายประโยค = ตั้งสถานะ, "ขึ้นบรรทัดใหม่" = เว้นบรรทัด
+function micClean(t){
+ t=' '+t+' ';
+ if(/เมเจอร์|เมเจอ|major/i.test(t)){setSeg('mLevel','MAJOR');t=t.replace(/เมเจอร์|เมเจอ|major/gi,' ')}
+ if(/ไมเนอร์|ไมเนอ|minor/i.test(t)){setSeg('mLevel','MINOR');t=t.replace(/ไมเนอร์|ไมเนอ|minor/gi,' ')}
+ if(/ไม่ผ่าน\s*$/.test(t.trim())){setSeg('mStatus','NOT PASS');t=t.replace(/ไม่ผ่าน\s*$/,' ')}
+ else if(/(^|\s)ผ่าน\s*$/.test(t.trim())&&!/ไม่ผ่าน/.test(t)){setSeg('mStatus','PASS');t=t.replace(/ผ่าน\s*$/,' ')}
+ return t.replace(/ขึ้นบรรทัดใหม่|บรรทัดใหม่/g,'\n').replace(/[ \t]+/g,' ').replace(/ ?\n ?/g,'\n').trim();
+}
+function micToggle(){if(MIC)return micStop();micStart()}
+function micStart(){
+ if(!SR){toast('เครื่องนี้ใช้ปุ่มนี้ไม่ได้ — แตะช่องรายละเอียด แล้วกดปุ่ม 🎤 บนคีย์บอร์ด iPhone (มุมล่างขวา) เพื่อพูดแทนพิมพ์ได้เลย',7000);$('mDesc').focus();return}
+ if(isOff())return toast('ต้องต่ออินเทอร์เน็ตเพื่อใช้พูดแทนพิมพ์ (หรือใช้ไมค์บนคีย์บอร์ด)',5000);
+ const r=new SR();r.lang='th-TH';r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+ micBase=$('mDesc').value.replace(/\s+$/,'');micFinal='';MIC=r;
+ const st=$('mMicSt'),btn=$('mMic');btn.classList.add('on');btn.textContent='⏹ หยุดฟัง';st.classList.remove('hidden');st.innerHTML='🔴 กำลังฟัง... พูดได้เลย <i>(พูด "เมเจอร์" = ระดับ MAJOR · "ขึ้นบรรทัดใหม่" = เว้นบรรทัด)</i>';
+ r.onresult=e=>{let fin='',tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript;else tmp+=x[0].transcript}
+  if(fin){micFinal=(micFinal+' '+fin).trim()}
+  const txt=micClean(micFinal);$('mDesc').value=(micBase?micBase+(micBase.endsWith('\n')?'':'\n'):'')+txt;growDesc();renderSug();
+  st.innerHTML='🔴 กำลังฟัง... '+(tmp?`<i>${esc(tmp)}</i>`:'<i>(แตะ ⏹ เมื่อพูดจบ)</i>')};
+ r.onerror=e=>{const m={'not-allowed':'ยังไม่ได้อนุญาตให้ใช้ไมโครโฟน — ไปที่ การตั้งค่า > Safari > ไมโครโฟน','service-not-allowed':'เครื่องนี้ไม่อนุญาตการรู้จำเสียงในเว็บแอป — ใช้ปุ่ม 🎤 บนคีย์บอร์ดแทน','network':'ต้องต่ออินเทอร์เน็ตเพื่อแปลงเสียง','no-speech':'ไม่ได้ยินเสียง ลองใหม่อีกครั้ง','audio-capture':'ไม่พบไมโครโฟน'}[e.error];if(m)toast(m,6000);micStop()};
+ r.onend=()=>{if(MIC===r)micStop()};
+ try{r.start()}catch(e){micStop();toast('เริ่มฟังไม่ได้: '+e.message,5000)}
+}
+function micStop(){const r=MIC;MIC=null;if(r){try{r.stop()}catch{}}const b=$('mMic');if(b){b.classList.remove('on');b.textContent='🎤 พูดแทนพิมพ์'}$('mMicSt')?.classList.add('hidden');updClr()}
+
+/* ===== 🗺️ เส้นทางงานวันนี้ (Google Maps) ===== */
+let rtDay=0;
+// แปลงช่อง "สถานที่" เป็นจุดหมาย: พิกัด / ชื่อสถานที่จากลิงก์ Google Maps / ข้อความ; ถ้าว่างใช้ชื่อโครงการ
+function jobPlace(j){
+ const L=String(j.location||'').trim();
+ if(L){if(!/^https?:/i.test(L))return{q:L};
+  try{const u=new URL(L),c=L.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||L.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i);if(c)return{q:`${c[1]},${c[2]}`};
+   const q=u.searchParams.get('q')||u.searchParams.get('query')||u.searchParams.get('destination');if(q)return{q};
+   const pl=L.match(/\/place\/([^/@?]+)/);if(pl)return{q:decodeURIComponent(pl[1].replace(/\+/g,' '))};
+   return{q:'',url:L}}catch{return{q:'',url:L}}}
+ const t=[j.project,j.house?'บ้านเลขที่ '+j.house:''].filter(Boolean).join(' ');return t?{q:j.project||t,guess:true}:{q:''};
+}
+const rtJobs=()=>{const d=addDays(todayStr(),rtDay);return S.jobs.filter(j=>j.date===d&&!j.lockOnly&&!j.done).sort((a,b)=>startTime(a.timeSlot).localeCompare(startTime(b.timeSlot)))};
+function openRoute(){rtDay=0;renderRoute();openModal('mRoute')}
+function renderRoute(){
+ document.querySelectorAll('#rtDay button').forEach(b=>b.classList.toggle('on',+b.dataset.v===rtDay));
+ const js=rtJobs();
+ $('rtList').innerHTML=js.length?js.map((j,i)=>{const p=jobPlace(j);return `<div class="rt-i"><span class="rt-n">${i+1}</span><div class="rt-b"><b>${esc(j.timeSlot||'ไม่ระบุเวลา')}</b> · ${esc(j.project||'-')} ${esc(j.house||'')}<small>👤 ${esc(j.customer||'-')}${j.custPhone?` · <a href="tel:${esc(j.custPhone)}">📞 ${esc(j.custPhone)}</a>`:''}</small>${p.url?`<span class="rt-w">ℹ️ ลิงก์แผนที่แบบย่อ — กด 📍 เพื่อเปิดทีละจุด</span>`:p.guess?`<span class="rt-w">⚠️ ยังไม่ได้ใส่สถานที่ — ใช้ชื่อโครงการค้นหาแทน (แก้ได้ที่ ✏️ แก้ไขงาน)</span>`:!p.q?`<span class="rt-w">⚠️ ไม่มีสถานที่</span>`:''}</div><button class="btn sm sec" onclick="routeOne('${j.id}')">📍 นำทาง</button></div>`}).join('')
+  :`<p class="muted">${rtDay?'พรุ่งนี้':'วันนี้'}ไม่มีงานตรวจที่ยังไม่เสร็จ</p>`;
+ $('rtGo').classList.toggle('hidden',!js.some(j=>jobPlace(j).q));
+}
+function routeOne(id){const j=getJob(id),p=jobPlace(j);if(p.url)return window.open(p.url,'_blank');if(!p.q)return toast('งานนี้ยังไม่มีสถานที่');window.open('https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(p.q),'_blank')}
+// เริ่มจากตำแหน่งปัจจุบัน → แวะตามลำดับเวลา (Google Maps รับจุดแวะได้สูงสุด 9 จุด)
+function routeGo(){
+ const ps=rtJobs().map(jobPlace).filter(p=>p.q).map(p=>p.q);if(!ps.length)return toast('ยังไม่มีสถานที่ของงาน');
+ const dest=ps.at(-1),way=ps.slice(0,-1).slice(0,9);
+ window.open('https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dest)+(way.length?'&waypoints='+encodeURIComponent(way.join('|')):''),'_blank');
+ if(rtJobs().some(j=>jobPlace(j).url))toast('งานที่ใส่ลิงก์แผนที่แบบย่อไว้ ไม่ได้อยู่ในเส้นทางรวม — กด 📍 ทีละจุด',6000);
+}
+
 /* ===== เวอร์ชันแอป / อัปเดต ===== */
-const APP_VER='2026.12.18';
+const APP_VER='2026.12.20';
 async function hardReload(){toast('กำลังโหลดเวอร์ชันล่าสุด...',0);await flushRep();await flushMeta();
  try{for(const r of await navigator.serviceWorker?.getRegistrations?.()||[])await r.update().catch(()=>{});for(const k of await caches.keys())if(k.startsWith('defect-'))await caches.delete(k)}catch{}
  location.replace(location.pathname+'?v='+Date.now())}
 // เช็กว่ามีไฟล์ใหม่บนเว็บไหม (เทียบเลขเวอร์ชัน) ถ้ามีให้เด้งปุ่มโหลดใหม่
-async function checkUpdate(){if(isOff()||!/^https?:/.test(location.protocol))return;try{const t=await (await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER){let tried='';try{tried=sessionStorage.getItem('updTried')||''}catch{}if(tried===m[1])return;try{sessionStorage.setItem('updTried',m[1])}catch{}toast(`🔄 มีเวอร์ชันใหม่ (${m[1]}) — กำลังโหลด...`,0);setTimeout(hardReload,1500)}}catch{}}
+async function checkUpdate(){if(isOff()||!/^https?:/.test(location.protocol))return;
+ // กำลังกรอก/แก้ไขอยู่ (มีหน้าต่างเปิด) → ยังไม่รีโหลด กันข้อมูลที่ยังไม่บันทึกหาย จะเช็กใหม่ตอนกลับมาเปิดแอป
+ if(document.querySelector('.modal:not(.hidden)'))return;try{const t=await (await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER){let tried='';try{tried=sessionStorage.getItem('updTried')||''}catch{}if(tried===m[1])return;try{sessionStorage.setItem('updTried',m[1])}catch{}toast(`🔄 มีเวอร์ชันใหม่ (${m[1]}) — กำลังโหลด...`,0);setTimeout(hardReload,1500)}}catch{}}
 
 /* ===== Init ===== */
 (async()=>{
